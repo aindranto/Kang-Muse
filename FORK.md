@@ -3,7 +3,7 @@
 Fork lokal dari **ldjx7/multi-agent-account-manager v0.5.1**
 (commit upstream `34a2769`), dibuat **2026-12-06**.
 
-- Versi fork: **v0.5.1-agung.1** (lihat `CHANGELOG-FORK.md`)
+- Versi fork: **v0.5.1-agung.2** (lihat `CHANGELOG-FORK.md`)
 - Lisensi: Apache-2.0 (file `LICENSE` asli dipertahankan; kredit upstream
   di `NOTICE-FORK.md`)
 - Status: **fork lokal saja — BELUM di-push ke GitHub.** Remote yang ada
@@ -116,6 +116,19 @@ adalah implementasi publik terdekat dari ide itu, tapi:
   CodeQL) + `.github/dependabot.yml`.
 - **Status CI: BELUM DIJALANKAN di GitHub Actions** (butuh push fork).
   Lihat bagian "Verifikasi" di bawah untuk hasil cek lokal.
+
+### 7. Bahasa Indonesia saja + perbaikan UI (v0.5.1-agung.2)
+
+- Baru `src/locales/id.ts` (1.047 string): seluruh UI Mandarin →
+  Bahasa Indonesia; `src/i18n.ts` hanya `"id"`; pemilih bahasa dihapus
+  (label statis "Bahasa Indonesia"); judul "Kang-Muse · Manajer Akun AI".
+- `@semua` dikenali sebagai @all (frontend + parser Rust).
+- Preset skill grup di-Indonesia-kan isinya (sebelumnya memerintah
+  jawaban Bahasa Mandarin); preset Tim Agung tidak berubah isinya.
+- CSS: tombol/input min-height 44px di layar sentuh (ramah HP Android).
+- Sisa Mandarin: nilai `id.ts` 0 karakter; pesan error backend Rust
+  (±2.094 baris) masih Mandarin — gelombang berikutnya. Detail +
+  contoh sebelum/sesudah di `CHANGELOG-FORK.md`.
 
 ## Verifikasi (lokal, 2026-12-06)
 

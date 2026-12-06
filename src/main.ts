@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { escapeHtml, getLanguage, setLanguage, t, tBackend, tHtml } from "./i18n";
+import { escapeHtml, getLanguage, t, tBackend, tHtml } from "./i18n";
 
 function localizeProviderName(prov: Pick<ProviderInfo, "name"> | null | undefined): string {
   const raw = prov?.name ?? "";
@@ -672,19 +672,19 @@ const PROVIDER_LOGOS: Record<string, ProviderLogoSpec> = {
 
 const GROUP_SKILL_PRESETS: Array<Omit<GroupSharedSkill, "id" | "enabled">> = [
   {
-    name: "极致简洁中文",
-    description: "约束各成员直接给结论和关键点，禁止寒暄和铺垫。",
-    content: "统一使用简体中文回复；直接给结论、关键依据和可执行方案，禁止客套和冗余铺垫。",
+    name: "Ringkas & Langsung",
+    description: "Minta setiap anggota langsung menyampaikan kesimpulan dan poin kunci, tanpa basa-basi.",
+    content: "Gunakan Bahasa Indonesia; langsung beri kesimpulan, alasan kunci, dan rencana yang bisa dieksekusi; tanpa basa-basi dan pengulangan.",
   },
   {
-    name: "架构与风险评审",
-    description: "从稳定性、边界情况、安全性和性能四个维度输出意见。",
-    content: "分析技术方案时优先检查边界情况、并发竞争、权限安全与资源占用，明确指出取舍与潜在风险。",
+    name: "Tinjauan Arsitektur dan Risiko",
+    description: "Beri pendapat dari empat sisi: stabilitas, kasus batas, keamanan, dan performa.",
+    content: "Saat menganalisis solusi teknis, utamakan pemeriksaan kasus batas, race condition, keamanan izin, dan pemakaian resource; sebutkan dengan jelas trade-off dan potensi risikonya.",
   },
   {
-    name: "交叉事实核查",
-    description: "要求先指出前序发言或前提中的漏洞，再补充新结论。",
-    content: "若共享上下文或前序成员发言存在矛盾、假设漏洞或遗漏，请先指出修正，再给出补充判断。",
+    name: "Pemeriksaan Silang Fakta",
+    description: "Minta anggota menunjukkan celah pada jawaban atau asumsi sebelumnya, baru menambah kesimpulan baru.",
+    content: "Bila konteks bersama atau jawaban anggota sebelumnya ada yang bertentangan, asumsinya berlubang, atau ada yang terlewat, tunjukkan dulu perbaikannya, baru beri penilaian tambahan.",
   },
 ];
 
@@ -2076,7 +2076,7 @@ async function openCommunityModal(force = false): Promise<void> {
 }
 
 function renderAppLogoSvg(className: string): string {
-  return `<svg class="${className}" viewBox="0 0 512 512" aria-label="叠号" role="img"><rect x="20" y="20" width="472" height="472" rx="112" fill="#1556E8"/><rect x="127" y="130" width="302" height="210" rx="36" fill="#65DED0"/><rect x="83" y="172" width="302" height="210" rx="36" fill="#F7FAFF"/><circle cx="234" cy="247" r="33" fill="#1556E8"/><path d="M 167 333 C 167 308 190 290 220 290 H 248 C 278 290 301 308 301 333 Q 301 342 292 342 H 176 Q 167 342 167 333 Z" fill="#1556E8"/></svg>`;
+  return `<svg class="${className}" viewBox="0 0 512 512" aria-label="Kang-Muse" role="img"><rect x="20" y="20" width="472" height="472" rx="112" fill="#1556E8"/><rect x="127" y="130" width="302" height="210" rx="36" fill="#65DED0"/><rect x="83" y="172" width="302" height="210" rx="36" fill="#F7FAFF"/><circle cx="234" cy="247" r="33" fill="#1556E8"/><path d="M 167 333 C 167 308 190 290 220 290 H 248 C 278 290 301 308 301 333 Q 301 342 292 342 H 176 Q 167 342 167 333 Z" fill="#1556E8"/></svg>`;
 }
 
 function renderDesktopLeftRail(state: ManagerSnapshot): string {
@@ -4806,13 +4806,10 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
         <div class="modal-card settings-modal-card">
           <div class="modal-title">${isMobile ? t("应用设置") : t("桌面端设置")}</div>
-          <label class="setting-row" for="modal-language-select">
+          <div class="setting-row">
             <span class="setting-label">${tHtml("界面语言")}</span>
-            <select id="modal-language-select" class="modal-input setting-select">
-              <option value="zh-CN" lang="zh-CN" ${getLanguage() === "zh-CN" ? "selected" : ""}>简体中文</option>
-              <option value="en" lang="en" ${getLanguage() === "en" ? "selected" : ""}>English</option>
-            </select>
-          </label>
+            <span class="setting-value">Bahasa Indonesia</span>
+          </div>
           <div class="notify-sound-panel">
             <div class="notify-sound-row">
               <span class="notify-sound-label">${tHtml("字体与界面缩放")}</span>
@@ -8207,7 +8204,7 @@ function isAsciiWordChar(ch: string | undefined): boolean {
   return Boolean(ch && /^[A-Za-z0-9_]$/.test(ch));
 }
 
-const ALL_MENTION_KEYWORDS = ["全体成员", "所有人", "全体", "all"];
+const ALL_MENTION_KEYWORDS = ["全体成员", "所有人", "全体", "all", "semua"];
 
 function memberProviderTag(providerId: string): string {
   if (providerId === "muse") return "Muse";
@@ -10612,7 +10609,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
           {
             label: t("全体成员"),
             sub: t("向全部有效成员转发"),
-            insert: getLanguage() === "en" ? "all" : "全体成员",
+            insert: "semua",
           },
           ...groupByMemberCategory(
             state,
@@ -10913,14 +10910,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
   });
 
-  document.querySelector<HTMLSelectElement>("#modal-language-select")?.addEventListener("change", (event) => {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    if (value !== "zh-CN" && value !== "en") return;
-    setLanguage(value);
-    void syncNativeLanguage();
-    rerenderPreservingScroll();
-    document.querySelector<HTMLSelectElement>("#modal-language-select")?.focus({ preventScroll: true });
-  });
+  // Kang-Muse: bahasa UI hanya Bahasa Indonesia — pemilih bahasa dihapus.
+  // syncNativeLanguage() tetap dipanggil saat aplikasi mulai (lihat di atas).
 
   const syncZoomControlsDom = (zoomVal: number) => {
     const slider = document.querySelector<HTMLInputElement>("#modal-ui-zoom-slider");
