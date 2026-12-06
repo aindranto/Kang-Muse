@@ -173,17 +173,17 @@ pub struct LanServerStarted {
 pub fn validate_sync_passphrase(raw: &str) -> Result<String, String> {
   let trimmed = raw.trim();
   if trimmed.chars().count() < 4 {
-    return Err("同步口令至少需要 4 个字符".to_string());
+    return Err("Kata sandi sinkronisasi minimal 4 karakter".to_string());
   }
   if trimmed.len() > 256 {
-    return Err("同步口令长度不能超过 256 字节".to_string());
+    return Err("Panjang kata sandi sinkronisasi tidak boleh melebihi 256 byte".to_string());
   }
   Ok(trimmed.to_string())
 }
 
 pub fn encrypt_sync_bundle(payload: &SyncBundlePayload, passphrase: &str) -> Result<String, String> {
   let pass = validate_sync_passphrase(passphrase)?;
-  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("序列化同步数据失败: {e}"))?;
+  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("Gagal membuat serialisasi data sinkronisasi: {e}"))?;
 
   let mut salt = [0u8; 16];
   let mut nonce_bytes = [0u8; 12];
@@ -193,11 +193,11 @@ pub fn encrypt_sync_bundle(payload: &SyncBundlePayload, passphrase: &str) -> Res
   let mut key = [0u8; 32];
   pbkdf2_hmac::<Sha256>(pass.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut key);
 
-  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "初始化加密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "Gagal menginisialisasi enkriptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_bytes);
   let ciphertext = cipher
     .encrypt(nonce, plaintext.as_ref())
-    .map_err(|_| "加密同步数据失败".to_string())?;
+    .map_err(|_| "Gagal mengenkripsi data sinkronisasi".to_string())?;
 
   let env = EncryptedSyncEnvelope {
     magic: SYNC_BUNDLE_MAGIC.to_string(),
@@ -213,53 +213,53 @@ pub fn encrypt_sync_bundle(payload: &SyncBundlePayload, passphrase: &str) -> Res
     account_count: payload.accounts.len(),
   };
 
-  serde_json::to_string(&env).map_err(|e| format!("生成加密包失败: {e}"))
+  serde_json::to_string(&env).map_err(|e| format!("Gagal membuat paket terenkripsi: {e}"))
 }
 
 pub fn decrypt_sync_bundle(bundle_json: &str, passphrase: &str) -> Result<SyncBundlePayload, String> {
   let pass = validate_sync_passphrase(passphrase)?;
   let trimmed = bundle_json.trim();
   if trimmed.is_empty() {
-    return Err("同步备份内容不能为空".to_string());
+    return Err("Isi cadangan sinkronisasi tidak boleh kosong".to_string());
   }
   if trimmed.len() > MAX_SYNC_BODY_BYTES {
-    return Err("同步备份文件过大".to_string());
+    return Err("File cadangan sinkronisasi terlalu besar".to_string());
   }
   let env: EncryptedSyncEnvelope =
-    serde_json::from_str(trimmed).map_err(|_| "同步备份格式无效，请确认使用 .maam 加密文件".to_string())?;
+    serde_json::from_str(trimmed).map_err(|_| "Format cadangan sinkronisasi tidak valid, pastikan menggunakan file terenkripsi .maam".to_string())?;
   if env.magic != SYNC_BUNDLE_MAGIC || env.version != SYNC_BUNDLE_VERSION {
-    return Err("不支持的同步备份版本".to_string());
+    return Err("Versi cadangan sinkronisasi tidak didukung".to_string());
   }
   if env.cipher != "aes-256-gcm" || env.kdf != "pbkdf2-sha256" {
-    return Err("不支持的加密算法".to_string());
+    return Err("Algoritma enkripsi tidak didukung".to_string());
   }
   if !(10_000..=1_000_000).contains(&env.iterations) {
-    return Err("同步备份加密参数无效".to_string());
+    return Err("Parameter enkripsi cadangan sinkronisasi tidak valid".to_string());
   }
 
   let salt = B64
     .decode(env.salt_b64.trim())
-    .map_err(|_| "同步备份数据损坏（salt）".to_string())?;
+    .map_err(|_| "Data cadangan sinkronisasi rusak (salt)".to_string())?;
   let nonce_bytes = B64
     .decode(env.nonce_b64.trim())
-    .map_err(|_| "同步备份数据损坏（nonce）".to_string())?;
+    .map_err(|_| "Data cadangan sinkronisasi rusak (nonce)".to_string())?;
   let ciphertext = B64
     .decode(env.ciphertext_b64.trim())
-    .map_err(|_| "同步备份数据损坏（ciphertext）".to_string())?;
+    .map_err(|_| "Data cadangan sinkronisasi rusak (ciphertext)".to_string())?;
   if nonce_bytes.len() != 12 {
-    return Err("同步备份 nonce 长度无效".to_string());
+    return Err("Panjang nonce cadangan sinkronisasi tidak valid".to_string());
   }
 
   let mut key = [0u8; 32];
   pbkdf2_hmac::<Sha256>(pass.as_bytes(), &salt, env.iterations, &mut key);
-  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "初始化解密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "Gagal menginisialisasi dekriptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_bytes);
   let plaintext = cipher
     .decrypt(nonce, ciphertext.as_ref())
-    .map_err(|_| "同步口令错误或备份文件已损坏".to_string())?;
+    .map_err(|_| "Kata sandi sinkronisasi salah atau file cadangan rusak".to_string())?;
 
   serde_json::from_slice::<SyncBundlePayload>(&plaintext)
-    .map_err(|_| "同步备份内容解析失败".to_string())
+    .map_err(|_| "Gagal mengurai isi cadangan sinkronisasi".to_string())
 }
 
 pub fn generate_lan_pin() -> String {
@@ -281,7 +281,7 @@ pub fn derive_lan_token(port: u16, passphrase: &str) -> String {
 
 pub fn render_qr_svg(content: &str) -> Result<String, String> {
   let code =
-    QrCode::new(content.as_bytes()).map_err(|e| format!("生成二维码失败: {e}"))?;
+    QrCode::new(content.as_bytes()).map_err(|e| format!("Gagal membuat kode QR: {e}"))?;
   Ok(
     code
       .render::<qr_svg::Color>()
@@ -495,21 +495,21 @@ pub fn parse_lan_target(
   let (host_str, port_str) = addr_str
     .trim()
     .rsplit_once(':')
-    .ok_or_else(|| "请输入有效的局域网同步地址（如 192.168.1.10:52345）".to_string())?;
+    .ok_or_else(|| "Masukkan alamat sinkronisasi LAN yang valid (mis. 192.168.1.10:52345)".to_string())?;
 
   let ip: Ipv4Addr = host_str
     .trim()
     .parse()
-    .map_err(|_| "仅支持局域网 IPv4 地址".to_string())?;
+    .map_err(|_| "Hanya alamat IPv4 LAN yang didukung".to_string())?;
   if !(ip.is_private() || ip.is_loopback() || ip.is_link_local()) {
-    return Err("出于安全考虑，局域网同步仅允许内网或本机 IPv4 地址".to_string());
+    return Err("Demi keamanan, sinkronisasi LAN hanya mengizinkan alamat IPv4 intranet atau lokal".to_string());
   }
   let port: u16 = port_str
     .trim()
     .parse()
-    .map_err(|_| "同步端口号无效".to_string())?;
+    .map_err(|_| "Nomor port sinkronisasi tidak valid".to_string())?;
   if port == 0 {
-    return Err("同步端口号无效".to_string());
+    return Err("Nomor port sinkronisasi tidak valid".to_string());
   }
 
   let pass = validate_sync_passphrase(&pass_str)?;
@@ -524,13 +524,13 @@ pub async fn spawn_lan_sync_server(
 ) -> Result<LanServerStarted, String> {
   let listener = TcpListener::bind("0.0.0.0:0")
     .await
-    .map_err(|e| format!("启动局域网同步服务失败: {e}"))?;
+    .map_err(|e| format!("Gagal memulai layanan sinkronisasi LAN: {e}"))?;
   let port = listener
     .local_addr()
-    .map_err(|e| format!("获取同步端口失败: {e}"))?
+    .map_err(|e| format!("Gagal mendapatkan port sinkronisasi: {e}"))?
     .port();
   let ip = detect_lan_ipv4()
-    .ok_or_else(|| "未检测到可用的局域网 IPv4 地址，请确认设备已连接 Wi-Fi 或局域网".to_string())?;
+    .ok_or_else(|| "Tidak terdeteksi alamat IPv4 LAN yang tersedia, pastikan perangkat sudah terhubung ke Wi-Fi atau LAN".to_string())?;
   let address = format!("{ip}:{port}");
   let sync_uri = format!("maam-sync://{address}#{}", percent_encode_component(&passphrase));
   let qr_svg = render_qr_svg(&sync_uri)?;
@@ -629,8 +629,8 @@ pub async fn fetch_lan_sync_bundle(
     tokio::net::TcpStream::connect((ip, port)),
   )
   .await
-  .map_err(|_| "连接发送端超时，请确认两台设备在同一局域网且未关闭共享弹窗".to_string())?
-  .map_err(|e| format!("无法连接到 {ip}:{port}：{e}"))?;
+  .map_err(|_| "Koneksi ke perangkat pengirim kehabisan waktu, pastikan kedua perangkat berada di LAN yang sama dan jendela berbagi belum ditutup".to_string())?
+  .map_err(|e| format!("Tidak dapat terhubung ke {ip}:{port}: {e}"))?;
 
   let req = format!(
     "GET /sync HTTP/1.1\r\nHost: {ip}:{port}\r\nX-Sync-Token: {token}\r\nConnection: close\r\n\r\n"
@@ -638,20 +638,20 @@ pub async fn fetch_lan_sync_bundle(
   stream
     .write_all(req.as_bytes())
     .await
-    .map_err(|e| format!("发送同步请求失败: {e}"))?;
+    .map_err(|e| format!("Gagal mengirim permintaan sinkronisasi: {e}"))?;
 
   let mut raw = Vec::new();
   let mut chunk = [0u8; 8192];
   loop {
     let n = tokio::time::timeout(Duration::from_secs(20), stream.read(&mut chunk))
       .await
-      .map_err(|_| "接收同步数据超时".to_string())?
-      .map_err(|e| format!("读取同步数据失败: {e}"))?;
+      .map_err(|_| "Menerima data sinkronisasi kehabisan waktu".to_string())?
+      .map_err(|e| format!("Gagal membaca data sinkronisasi: {e}"))?;
     if n == 0 {
       break;
     }
     if raw.len() + n > MAX_SYNC_BODY_BYTES + 16384 {
-      return Err("同步数据体积超出限制".to_string());
+      return Err("Ukuran data sinkronisasi melebihi batas".to_string());
     }
     raw.extend_from_slice(&chunk[..n]);
   }
@@ -659,21 +659,21 @@ pub async fn fetch_lan_sync_bundle(
   let sep = raw
     .windows(4)
     .position(|w| w == b"\r\n\r\n")
-    .ok_or_else(|| "收到无效的局域网同步响应".to_string())?;
+    .ok_or_else(|| "Menerima respons sinkronisasi LAN yang tidak valid".to_string())?;
   let head = String::from_utf8_lossy(&raw[..sep]);
   let status_line = head.lines().next().unwrap_or("");
   if status_line.contains(" 403 ") {
-    return Err("同步口令不正确，请核对后重试".to_string());
+    return Err("Kata sandi sinkronisasi salah, periksa lalu coba lagi".to_string());
   }
   if !status_line.contains(" 200 ") {
-    return Err(format!("发送端拒绝或已停止共享（{status_line}）"));
+    return Err(format!("Perangkat pengirim menolak atau sudah berhenti berbagi ({status_line})"));
   }
   let body = std::str::from_utf8(&raw[sep + 4..])
-    .map_err(|_| "同步响应编码无效".to_string())?
+    .map_err(|_| "Encoding respons sinkronisasi tidak valid".to_string())?
     .trim()
     .to_string();
   if body.is_empty() {
-    return Err("同步响应为空".to_string());
+    return Err("Respons sinkronisasi kosong".to_string());
   }
   Ok(body)
 }
@@ -697,35 +697,35 @@ pub fn normalize_relay_base_url(raw: &str) -> Result<String, String> {
   if effective.is_empty() {
     return Err("Relay pihak ketiga belum diisi. Isi manual alamat relay self-hosted (relay-worker/) — Third-party relay is not configured; enter your self-hosted relay URL manually. Data sync tetap terenkripsi E2E (AES-256-GCM) dan server relay hanya menyimpan ciphertext sementara.".to_string());
   }
-  let parsed = Url::parse(effective).map_err(|_| "中转服务地址格式无效".to_string())?;
+  let parsed = Url::parse(effective).map_err(|_| "Format alamat layanan relay tidak valid".to_string())?;
   if parsed.scheme() != "https" {
-    return Err("出于安全考虑，加密中转通道仅支持 HTTPS 地址".to_string());
+    return Err("Demi keamanan, kanal relay terenkripsi hanya mendukung alamat HTTPS".to_string());
   }
   if !parsed.username().is_empty() || parsed.password().is_some() {
-    return Err("中转服务地址不能包含认证凭据".to_string());
+    return Err("Alamat layanan relay tidak boleh berisi kredensial autentikasi".to_string());
   }
   if parsed.query().is_some() || parsed.fragment().is_some() {
-    return Err("中转服务地址不应包含查询参数或片段".to_string());
+    return Err("Alamat layanan relay sebaiknya tidak berisi parameter query atau fragmen".to_string());
   }
   let host = parsed
     .host_str()
     .map(str::trim)
     .filter(|h| !h.is_empty())
-    .ok_or_else(|| "中转服务地址缺少域名".to_string())?;
+    .ok_or_else(|| "Alamat layanan relay tidak memiliki domain".to_string())?;
   let lower_host = host.to_ascii_lowercase();
   if lower_host == "localhost" || lower_host.ends_with(".local") {
-    return Err("中转服务地址必须是公网 HTTPS 域名".to_string());
+    return Err("Alamat layanan relay harus berupa domain HTTPS publik".to_string());
   }
   if let Ok(ip) = host.parse::<IpAddr>() {
     match ip {
       IpAddr::V4(v4) => {
         if v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified() {
-          return Err("中转服务地址必须是公网 HTTPS 域名".to_string());
+          return Err("Alamat layanan relay harus berupa domain HTTPS publik".to_string());
         }
       }
       IpAddr::V6(v6) => {
         if v6.is_loopback() || v6.is_unspecified() {
-          return Err("中转服务地址必须是公网 HTTPS 域名".to_string());
+          return Err("Alamat layanan relay harus berupa domain HTTPS publik".to_string());
         }
       }
     }
@@ -759,18 +759,18 @@ pub fn prepare_relay_drop(
   ttl_secs: u64,
 ) -> Result<PreparedRelayDrop, String> {
   let base_url = normalize_relay_base_url(relay_base_url)?;
-  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("序列化同步数据失败: {e}"))?;
+  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("Gagal membuat serialisasi data sinkronisasi: {e}"))?;
 
   let mut key = [0u8; 32];
   let mut nonce_bytes = [0u8; 12];
   OsRng.fill_bytes(&mut key);
   OsRng.fill_bytes(&mut nonce_bytes);
 
-  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "初始化加密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "Gagal menginisialisasi enkriptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_bytes);
   let ciphertext = cipher
     .encrypt(nonce, plaintext.as_ref())
-    .map_err(|_| "端到端加密同步数据失败".to_string())?;
+    .map_err(|_| "Gagal mengenkripsi data sinkronisasi end-to-end".to_string())?;
 
   let channel_id = random_hex(16);
   let claim_token = random_b64url(16);
@@ -788,9 +788,9 @@ pub fn prepare_relay_drop(
     max_downloads: max_dl,
   };
   let upload_json =
-    serde_json::to_string(&upload).map_err(|e| format!("生成加密中转负载失败: {e}"))?;
+    serde_json::to_string(&upload).map_err(|e| format!("Gagal membuat payload relay terenkripsi: {e}"))?;
   if upload_json.len() > MAX_RELAY_BODY_BYTES {
-    return Err("同步数据加密后超过 2 MB 中转限制，请改用「加密备份文件」导出同步".to_string());
+    return Err("Data sinkronisasi terenkripsi melebihi batas relay 2 MB, silakan ekspor sinkronisasi dengan “File Cadangan Terenkripsi”".to_string());
   }
 
   let key_b64 = URL_SAFE_NO_PAD.encode(key);
@@ -832,7 +832,7 @@ pub fn parse_relay_target(
 
   let rest = addr_str
     .strip_prefix("maam-sync://relay/")
-    .ok_or_else(|| "中转同步串格式无效".to_string())?;
+    .ok_or_else(|| "Format string sinkronisasi relay tidak valid".to_string())?;
   let (id_part, query_part) = match rest.split_once('?') {
     Some((id, q)) => (id.trim(), Some(q.trim())),
     None => (rest.trim(), None),
@@ -841,7 +841,7 @@ pub fn parse_relay_target(
   if !(24..=64).contains(&id_part.len())
     || !id_part.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
   {
-    return Err("中转通道 ID 无效".to_string());
+    return Err("ID kanal relay tidak valid".to_string());
   }
 
   let mut raw_u = String::new();
@@ -860,16 +860,16 @@ pub fn parse_relay_target(
   let (key_b64, claim_token) = frag_str
     .trim()
     .split_once('.')
-    .ok_or_else(|| "中转密钥片段无效或缺失，无法端到端解密".to_string())?;
+    .ok_or_else(|| "Fragmen kunci relay tidak valid atau hilang, tidak dapat mendekripsi end-to-end".to_string())?;
   let key_vec = URL_SAFE_NO_PAD
     .decode(key_b64.trim())
-    .map_err(|_| "端到端加密密钥损坏".to_string())?;
+    .map_err(|_| "Kunci enkripsi end-to-end rusak".to_string())?;
   let key: [u8; 32] = key_vec
     .try_into()
-    .map_err(|_| "端到端加密密钥长度无效".to_string())?;
+    .map_err(|_| "Panjang kunci enkripsi end-to-end tidak valid".to_string())?;
   let token = claim_token.trim();
   if token.is_empty() || token.len() > 256 {
-    return Err("中转取件令牌无效".to_string());
+    return Err("Token pengambilan relay tidak valid".to_string());
   }
 
   Ok(ParsedRelayTarget {
@@ -882,25 +882,25 @@ pub fn parse_relay_target(
 
 pub fn decrypt_relay_drop(response_json: &str, key: &[u8; 32]) -> Result<SyncBundlePayload, String> {
   let drop: RelayDropDownloadBody =
-    serde_json::from_str(response_json.trim()).map_err(|_| "中转响应格式无效".to_string())?;
+    serde_json::from_str(response_json.trim()).map_err(|_| "Format respons relay tidak valid".to_string())?;
   let nonce_vec = URL_SAFE_NO_PAD
     .decode(drop.nonce.trim())
-    .map_err(|_| "中转密文 nonce 损坏".to_string())?;
+    .map_err(|_| "Nonce ciphertext relay rusak".to_string())?;
   if nonce_vec.len() != 12 {
-    return Err("中转密文 nonce 长度无效".to_string());
+    return Err("Panjang nonce ciphertext relay tidak valid".to_string());
   }
   let ciphertext = B64
     .decode(drop.ciphertext.trim())
-    .map_err(|_| "中转密文数据损坏".to_string())?;
+    .map_err(|_| "Data ciphertext relay rusak".to_string())?;
 
-  let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| "初始化解密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| "Gagal menginisialisasi dekriptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_vec);
   let plaintext = cipher
     .decrypt(nonce, ciphertext.as_ref())
-    .map_err(|_| "端到端解密失败：密钥不匹配或密文已被篡改".to_string())?;
+    .map_err(|_| "Gagal mendekripsi end-to-end: kunci tidak cocok atau ciphertext sudah diubah".to_string())?;
 
   serde_json::from_slice::<SyncBundlePayload>(&plaintext)
-    .map_err(|_| "解密后同步数据解析失败".to_string())
+    .map_err(|_| "Gagal mengurai data sinkronisasi setelah didekripsi".to_string())
 }
 
 async fn relay_http_request(
@@ -920,7 +920,7 @@ async fn relay_http_request(
       .connect_timeout(Duration::from_secs(15))
       .timeout(Duration::from_secs(25))
       .build()
-      .map_err(|e| format!("初始化中转请求失败: {e}"))?;
+      .map_err(|e| format!("Gagal menginisialisasi permintaan relay: {e}"))?;
     let mut req = match method {
       "POST" => client.post(url),
       "DELETE" => client.delete(url),
@@ -935,12 +935,12 @@ async fn relay_http_request(
     let resp = req
       .send()
       .await
-      .map_err(|e| format!("连接加密中转通道失败: {e}"))?;
+      .map_err(|e| format!("Gagal terhubung ke kanal relay terenkripsi: {e}"))?;
     let status = resp.status().as_u16();
     let text = resp
       .text()
       .await
-      .map_err(|e| format!("读取中转响应失败: {e}"))?;
+      .map_err(|e| format!("Gagal membaca respons relay: {e}"))?;
     Ok((status, text))
   }
   #[cfg(mobile)]
@@ -960,7 +960,7 @@ pub async fn upload_relay_drop(
   headers.insert("Content-Type".to_string(), "application/json".to_string());
   let (status, body) = relay_http_request(app, "POST", &url, headers, Some(upload_json)).await?;
   if !(200..300).contains(&status) {
-    return Err(format!("上传加密中转通道失败（HTTP {status}）：{body}"));
+    return Err(format!("Gagal mengunggah ke kanal relay terenkripsi (HTTP {status}): {body}"));
   }
   Ok(())
 }
@@ -975,9 +975,9 @@ pub async fn fetch_relay_drop(
   let (status, body) = relay_http_request(app, "GET", &url, headers, None).await?;
   match status {
     200..=299 => Ok(body),
-    404 => Err("该中转同步码已过期、已被拉取销毁或不存在".to_string()),
-    403 => Err("中转取件凭证无效或已超过尝试次数上限".to_string()),
-    _ => Err(format!("中转服务异常（HTTP {status}）")),
+    404 => Err("Kode sinkronisasi relay ini sudah kedaluwarsa, sudah diambil dan dihapus, atau tidak ada".to_string()),
+    403 => Err("Kredensial pengambilan relay tidak valid atau sudah melebihi batas percobaan".to_string()),
+    _ => Err(format!("Layanan relay bermasalah (HTTP {status})")),
   }
 }
 
@@ -992,7 +992,7 @@ pub async fn delete_relay_drop(
   if status == 404 || (200..300).contains(&status) {
     Ok(())
   } else {
-    Err(format!("销毁中转暂存失败（HTTP {status}）"))
+    Err(format!("Gagal menghapus penyimpanan sementara relay (HTTP {status})"))
   }
 }
 
@@ -1130,7 +1130,7 @@ pub fn normalize_cloud_slot_id(raw: &str) -> Result<String, String> {
       .bytes()
       .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
   {
-    return Err("Cloudflare 槽位名仅支持 1~64 位字母、数字、下划线或连字符".to_string());
+    return Err("Nama slot Cloudflare hanya mendukung 1–64 karakter huruf, angka, garis bawah, atau tanda hubung".to_string());
   }
   Ok(slot.to_string())
 }
@@ -1138,21 +1138,21 @@ pub fn normalize_cloud_slot_id(raw: &str) -> Result<String, String> {
 pub fn normalize_http_sync_url(raw_url: &str, label: &str) -> Result<String, String> {
   let trimmed = raw_url.trim();
   if trimmed.is_empty() {
-    return Err(format!("请填写 {label} 地址"));
+    return Err(format!("Silakan isi alamat {label}"));
   }
-  let parsed = Url::parse(trimmed).map_err(|_| format!("{label} 地址格式无效"))?;
+  let parsed = Url::parse(trimmed).map_err(|_| format!("Format alamat {label} tidak valid"))?;
   let scheme = parsed.scheme().to_ascii_lowercase();
   let host = parsed
     .host_str()
     .map(str::trim)
     .filter(|h| !h.is_empty())
-    .ok_or_else(|| format!("{label} 地址缺少域名或主机"))?;
+    .ok_or_else(|| format!("Alamat {label} tidak memiliki domain atau host"))?;
   let allow_http = scheme == "http" && is_local_or_private_host(host);
   if scheme != "https" && !allow_http {
-    return Err(format!("公网 {label} 仅允许使用 HTTPS 地址"));
+    return Err(format!("{label} publik hanya mengizinkan alamat HTTPS"));
   }
   if !parsed.username().is_empty() || parsed.password().is_some() {
-    return Err(format!("请将鉴权凭据填写在下方令牌栏，不要写在 {label} URL 中"));
+    return Err(format!("Silakan isi kredensial autentikasi di kolom token di bawah, jangan tulis di URL {label}"));
   }
   Ok(parsed.as_str().to_string())
 }
@@ -1166,7 +1166,7 @@ fn normalize_auth_header_pair(
     return Ok(None);
   }
   if tok.contains('\r') || tok.contains('\n') {
-    return Err("认证令牌包含非法换行符".to_string());
+    return Err("Token autentikasi mengandung karakter baris baru yang tidak diizinkan".to_string());
   }
   let header_name = {
     let trimmed = raw_header_name.trim();
@@ -1177,7 +1177,7 @@ fn normalize_auth_header_pair(
         .bytes()
         .any(|b| !(b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
       {
-        return Err("自定义认证头名称仅支持字母、数字、- 和 _".to_string());
+        return Err("Nama header autentikasi kustom hanya mendukung huruf, angka, - dan _".to_string());
       }
       trimmed.to_string()
     }
@@ -1197,17 +1197,17 @@ pub fn normalize_cloudflare_slot_target(
 ) -> Result<(String, String, String), String> {
   let clean_url = normalize_http_sync_url(raw_url, "Cloudflare Worker")?;
   let mut parsed =
-    Url::parse(&clean_url).map_err(|_| "Cloudflare Worker 地址格式无效".to_string())?;
+    Url::parse(&clean_url).map_err(|_| "Format alamat Cloudflare Worker tidak valid".to_string())?;
   parsed.set_query(None);
   parsed.set_fragment(None);
   let base = parsed.as_str().trim_end_matches('/').to_string();
   let slot = normalize_cloud_slot_id(raw_slot)?;
   let tok = raw_token.trim();
   if tok.chars().count() < 8 || tok.len() > 256 {
-    return Err("Cloudflare 同步槽位访问口令至少需要 8 个字符".to_string());
+    return Err("Kata sandi akses slot sinkronisasi Cloudflare minimal 8 karakter".to_string());
   }
   if tok.contains('\r') || tok.contains('\n') {
-    return Err("Cloudflare 访问口令包含非法换行符".to_string());
+    return Err("Kata sandi akses Cloudflare mengandung karakter baris baru yang tidak diizinkan".to_string());
   }
   Ok((base.clone(), slot.clone(), format!("{base}/v1/cloud/{slot}")))
 }
@@ -1215,7 +1215,7 @@ pub fn normalize_cloudflare_slot_target(
 pub fn normalize_github_gist_filename(raw: Option<&str>) -> Result<String, String> {
   let name = normalize_cloud_filename(raw);
   if name.contains('/') || name.contains('\\') || name == "." || name == ".." {
-    return Err("GitHub Gist 文件名只能为单级文件名（如 maam-sync.maam）".to_string());
+    return Err("Nama file GitHub Gist hanya boleh berupa nama file satu tingkat (mis. maam-sync.maam)".to_string());
   }
   Ok(name)
 }
@@ -1236,7 +1236,7 @@ pub fn normalize_github_gist_id(raw: &str) -> Result<Option<String>, String> {
     trimmed
   };
   if !(8..=64).contains(&clean.len()) || !clean.bytes().all(|b| b.is_ascii_hexdigit()) {
-    return Err("GitHub Gist ID 格式无效（应为十六进制 ID，留空将在首次上传时自动创建）".to_string());
+    return Err("Format ID GitHub Gist tidak valid (harus ID heksadesimal; kosongkan agar dibuat otomatis saat unggahan pertama)".to_string());
   }
   Ok(Some(clean.to_string()))
 }
@@ -1251,7 +1251,7 @@ pub fn validate_cloud_sync_request_config(
       Ok(())
     }
     CloudSyncProvider::Http => {
-      let _ = normalize_http_sync_url(&cfg.url, "HTTP 同步端点")?;
+      let _ = normalize_http_sync_url(&cfg.url, "Endpoint Sinkronisasi HTTP")?;
       let _ = normalize_auth_header_pair(&cfg.auth_header_name, &cfg.auth_token)?;
       Ok(())
     }
@@ -1262,12 +1262,12 @@ pub fn validate_cloud_sync_request_config(
     CloudSyncProvider::GithubGist => {
       let tok = cfg.auth_token.trim();
       if tok.is_empty() || tok.contains('\r') || tok.contains('\n') {
-        return Err("请填写有效的 GitHub Token（需包含 gist 权限）".to_string());
+        return Err("Silakan isi GitHub Token yang valid (harus memiliki izin gist)".to_string());
       }
       let _ = normalize_github_gist_filename(cfg.filename.as_deref())?;
       let gist_id = normalize_github_gist_id(&cfg.gist_id)?;
       if require_existing_gist_id && gist_id.is_none() {
-        return Err("尚未绑定 GitHub Gist ID，请先从源设备上传或填写已有 Gist ID".to_string());
+        return Err("ID GitHub Gist belum terikat, silakan unggah dulu dari perangkat sumber atau isi ID Gist yang sudah ada".to_string());
       }
       Ok(())
     }
@@ -1290,7 +1290,7 @@ pub fn encode_cloud_sync_config_uri(
   };
   validate_cloud_sync_request_config(&req_cfg, true)?;
   let _ = validate_sync_passphrase(&payload.sync_passphrase)?;
-  let json = serde_json::to_vec(payload).map_err(|e| format!("序列化云同步配置失败: {e}"))?;
+  let json = serde_json::to_vec(payload).map_err(|e| format!("Gagal membuat serialisasi konfigurasi sinkronisasi cloud: {e}"))?;
   let encoded = URL_SAFE_NO_PAD.encode(json);
   let config_uri = format!("{CLOUD_SYNC_CFG_PREFIX}{encoded}");
   let qr_svg = render_qr_svg(&config_uri)?;
@@ -1301,17 +1301,17 @@ pub fn decode_cloud_sync_config_uri(raw: &str) -> Result<CloudSyncSharePayload, 
   let trimmed = raw.trim();
   let encoded = trimmed
     .strip_prefix(CLOUD_SYNC_CFG_PREFIX)
-    .ok_or_else(|| "云同步配置码格式无效（应以 maam-cloud-cfg://v1/ 开头）".to_string())?;
+    .ok_or_else(|| "Format kode konfigurasi sinkronisasi cloud tidak valid (harus diawali maam-cloud-cfg://v1/)".to_string())?;
   let bytes = URL_SAFE_NO_PAD
     .decode(encoded.trim())
-    .map_err(|_| "云同步配置码编码损坏".to_string())?;
+    .map_err(|_| "Encoding kode konfigurasi sinkronisasi cloud rusak".to_string())?;
   if bytes.len() > 64 * 1024 {
-    return Err("云同步配置码内容过长".to_string());
+    return Err("Isi kode konfigurasi sinkronisasi cloud terlalu panjang".to_string());
   }
   let mut payload: CloudSyncSharePayload =
-    serde_json::from_slice(&bytes).map_err(|_| "云同步配置码解析失败".to_string())?;
+    serde_json::from_slice(&bytes).map_err(|_| "Gagal mengurai kode konfigurasi sinkronisasi cloud".to_string())?;
   if payload.v != 1 {
-    return Err("不支持的云同步配置码版本".to_string());
+    return Err("Versi kode konfigurasi sinkronisasi cloud tidak didukung".to_string());
   }
   payload.auto_push_interval_mins = payload.auto_push_interval_mins.clamp(1, 1440);
   if payload.filename.trim().is_empty() {
@@ -1396,9 +1396,9 @@ async fn cloud_http_request(
       .connect_timeout(Duration::from_secs(15))
       .timeout(Duration::from_secs(30))
       .build()
-      .map_err(|e| format!("初始化云同步请求失败: {e}"))?;
+      .map_err(|e| format!("Gagal menginisialisasi permintaan sinkronisasi cloud: {e}"))?;
     let http_method = reqwest::Method::from_bytes(method.as_bytes())
-      .map_err(|_| "不支持的 HTTP 方法".to_string())?;
+      .map_err(|_| "Metode HTTP tidak didukung".to_string())?;
     let mut req = client.request(http_method, url);
     for (k, v) in headers {
       req = req.header(&k, v);
@@ -1409,12 +1409,12 @@ async fn cloud_http_request(
     let resp = req
       .send()
       .await
-      .map_err(|e| format!("连接云同步服务失败: {e}"))?;
+      .map_err(|e| format!("Gagal terhubung ke layanan sinkronisasi cloud: {e}"))?;
     let status = resp.status().as_u16();
     let text = resp
       .text()
       .await
-      .map_err(|e| format!("读取云同步响应失败: {e}"))?;
+      .map_err(|e| format!("Gagal membaca respons sinkronisasi cloud: {e}"))?;
     Ok((status, text))
   }
   #[cfg(mobile)]
@@ -1448,7 +1448,7 @@ pub async fn test_cloud_sync_connection(
       })
     }
     CloudSyncProvider::Http => {
-      let clean_url = normalize_http_sync_url(&cfg.url, "HTTP 同步端点")?;
+      let clean_url = normalize_http_sync_url(&cfg.url, "Endpoint Sinkronisasi HTTP")?;
       let mut headers = HashMap::new();
       if let Some((k, v)) = normalize_auth_header_pair(&cfg.auth_header_name, &cfg.auth_token)? {
         headers.insert(k, v);
@@ -1466,17 +1466,17 @@ pub async fn test_cloud_sync_connection(
           remote_url: clean_url,
           file_exists: true,
           resolved_gist_id: None,
-          message: "HTTP 同步端点连接成功，已检测到远端加密备份".to_string(),
+          message: "Endpoint Sinkronisasi HTTP berhasil terhubung, cadangan terenkripsi jarak jauh terdeteksi".to_string(),
         }),
         404 => Ok(CloudSyncTestResult {
           ok: true,
           remote_url: clean_url,
           file_exists: false,
           resolved_gist_id: None,
-          message: "HTTP 同步端点连通（远端尚无备份，可点击上传创建）".to_string(),
+          message: "Endpoint Sinkronisasi HTTP terhubung (belum ada cadangan jarak jauh, klik unggah untuk membuat)".to_string(),
         }),
-        401 | 403 => Err("HTTP 端点认证失败（401/403），请检查认证头与令牌".to_string()),
-        _ => Err(format!("HTTP 端点测试异常（HTTP {status}）")),
+        401 | 403 => Err("Autentikasi endpoint HTTP gagal (401/403), periksa header autentikasi dan token".to_string()),
+        _ => Err(format!("Pengujian endpoint HTTP bermasalah (HTTP {status})")),
       }
     }
     CloudSyncProvider::Cloudflare => {
@@ -1491,25 +1491,25 @@ pub async fn test_cloud_sync_connection(
           remote_url: slot_url,
           file_exists: true,
           resolved_gist_id: None,
-          message: format!("Cloudflare 槽位 [{slot}] 连接成功，已检测到云端备份"),
+          message: format!("Slot Cloudflare [{slot}] berhasil terhubung, cadangan cloud terdeteksi"),
         }),
         404 => Ok(CloudSyncTestResult {
           ok: true,
           remote_url: slot_url,
           file_exists: false,
           resolved_gist_id: None,
-          message: format!("Cloudflare 槽位 [{slot}] 可用（尚无数据，上传后将自动绑定此口令）"),
+          message: format!("Slot Cloudflare [{slot}] tersedia (belum ada data, kata sandi ini akan terikat otomatis setelah diunggah)"),
         }),
-        401 | 403 => Err("Cloudflare 槽位访问口令不匹配（401/403）".to_string()),
+        401 | 403 => Err("Kata sandi akses slot Cloudflare tidak cocok (401/403)".to_string()),
         _ => Err(format!(
-          "Cloudflare Worker 响应异常（HTTP {status}），请确认已部署最新版 relay-worker"
+          "Respons Cloudflare Worker bermasalah (HTTP {status}), pastikan relay-worker versi terbaru sudah di-deploy"
         )),
       }
     }
     CloudSyncProvider::GithubGist => {
       let tok = cfg.auth_token.trim();
       if tok.is_empty() {
-        return Err("请填写 GitHub Token（需具备 gist 权限）".to_string());
+        return Err("Silakan isi GitHub Token (harus memiliki izin gist)".to_string());
       }
       let filename = normalize_github_gist_filename(cfg.filename.as_deref())?;
       let headers = build_github_headers(tok);
@@ -1519,7 +1519,7 @@ pub async fn test_cloud_sync_connection(
         match status {
           200..=299 => {
             let parsed: GithubGistApiResp =
-              serde_json::from_str(&body).map_err(|_| "解析 GitHub Gist 信息失败".to_string())?;
+              serde_json::from_str(&body).map_err(|_| "Gagal mengurai info GitHub Gist".to_string())?;
             let exists = parsed
               .files
               .get(&filename)
@@ -1531,15 +1531,15 @@ pub async fn test_cloud_sync_connection(
               file_exists: exists,
               resolved_gist_id: Some(parsed.id),
               message: if exists {
-                format!("GitHub Gist 连接成功，已检测到文件 {filename}")
+                format!("GitHub Gist berhasil terhubung, file {filename} terdeteksi")
               } else {
-                format!("GitHub Gist 连接成功（尚未包含 {filename}，上传后将写入）")
+                format!("GitHub Gist berhasil terhubung (belum berisi {filename}, akan ditulis setelah diunggah)")
               },
             })
           }
-          401 | 403 => Err("GitHub Token 无效或缺少 gist 权限".to_string()),
-          404 => Err("找不到指定的 Gist ID（404），可留空以便上传时自动创建私有 Gist".to_string()),
-          _ => Err(format!("GitHub API 响应异常（HTTP {status}）")),
+          401 | 403 => Err("GitHub Token tidak valid atau tidak memiliki izin gist".to_string()),
+          404 => Err("ID Gist yang ditentukan tidak ditemukan (404), kosongkan agar Gist privat dibuat otomatis saat mengunggah".to_string()),
+          _ => Err(format!("Respons GitHub API bermasalah (HTTP {status})")),
         }
       } else {
         let (status, body) = cloud_http_request(
@@ -1562,11 +1562,11 @@ pub async fn test_cloud_sync_connection(
               remote_url: "https://gist.github.com".to_string(),
               file_exists: false,
               resolved_gist_id: None,
-              message: format!("GitHub Token 验证通过（{login}），首次上传将自动创建私有 Gist"),
+              message: format!("Verifikasi GitHub Token berhasil ({login}), unggahan pertama akan membuat Gist privat secara otomatis"),
             })
           }
-          401 | 403 => Err("GitHub Token 无效或已过期".to_string()),
-          _ => Err(format!("验证 GitHub Token 失败（HTTP {status}）")),
+          401 | 403 => Err("GitHub Token tidak valid atau sudah kedaluwarsa".to_string()),
+          _ => Err(format!("Gagal memverifikasi GitHub Token (HTTP {status})")),
         }
       }
     }
@@ -1592,7 +1592,7 @@ pub async fn upload_cloud_sync_bundle(
       Ok((url, None))
     }
     CloudSyncProvider::Http => {
-      let clean_url = normalize_http_sync_url(&cfg.url, "HTTP 同步端点")?;
+      let clean_url = normalize_http_sync_url(&cfg.url, "Endpoint Sinkronisasi HTTP")?;
       let mut headers = HashMap::new();
       headers.insert(
         "Content-Type".to_string(),
@@ -1605,8 +1605,8 @@ pub async fn upload_cloud_sync_bundle(
         cloud_http_request(app, "PUT", &clean_url, headers, Some(encrypted_json), false).await?;
       match status {
         200..=299 => Ok((clean_url, None)),
-        401 | 403 => Err("HTTP 端点认证失败（401/403），请检查认证头与令牌".to_string()),
-        _ => Err(format!("上传到 HTTP 端点失败（HTTP {status}）")),
+        401 | 403 => Err("Autentikasi endpoint HTTP gagal (401/403), periksa header autentikasi dan token".to_string()),
+        _ => Err(format!("Gagal mengunggah ke endpoint HTTP (HTTP {status})")),
       }
     }
     CloudSyncProvider::Cloudflare => {
@@ -1622,15 +1622,15 @@ pub async fn upload_cloud_sync_bundle(
         cloud_http_request(app, "PUT", &slot_url, headers, Some(encrypted_json), false).await?;
       match status {
         200..=299 => Ok((slot_url, None)),
-        401 | 403 => Err("Cloudflare 槽位访问口令不匹配（401/403）".to_string()),
-        413 => Err("同步包超过 Cloudflare Worker 大小上限".to_string()),
-        _ => Err(format!("上传到 Cloudflare 槽位失败（HTTP {status}）：{body}")),
+        401 | 403 => Err("Kata sandi akses slot Cloudflare tidak cocok (401/403)".to_string()),
+        413 => Err("Paket sinkronisasi melebihi batas ukuran Cloudflare Worker".to_string()),
+        _ => Err(format!("Gagal mengunggah ke slot Cloudflare (HTTP {status}): {body}")),
       }
     }
     CloudSyncProvider::GithubGist => {
       let tok = cfg.auth_token.trim();
       if tok.is_empty() {
-        return Err("请填写 GitHub Token（需具备 gist 权限）".to_string());
+        return Err("Silakan isi GitHub Token (harus memiliki izin gist)".to_string());
       }
       let filename = normalize_github_gist_filename(cfg.filename.as_deref())?;
       let mut headers = build_github_headers(tok);
@@ -1667,15 +1667,15 @@ pub async fn upload_cloud_sync_bundle(
       match status {
         200..=299 => {
           let parsed: GithubGistApiResp = serde_json::from_str(&resp_body)
-            .map_err(|_| "解析 GitHub Gist 上传结果失败".to_string())?;
+            .map_err(|_| "Gagal mengurai hasil unggahan GitHub Gist".to_string())?;
           let remote = parsed
             .html_url
             .unwrap_or_else(|| format!("https://gist.github.com/{}", parsed.id));
           Ok((remote, Some(parsed.id)))
         }
-        401 | 403 => Err("GitHub 认证失败或缺少 gist 权限（401/403）".to_string()),
-        404 => Err("找不到指定的 Gist ID（404），请清空 Gist ID 以重新自动创建私有 Gist".to_string()),
-        _ => Err(format!("上传到 GitHub Gist 失败（HTTP {status}）")),
+        401 | 403 => Err("Autentikasi GitHub gagal atau tidak memiliki izin gist (401/403)".to_string()),
+        404 => Err("ID Gist yang ditentukan tidak ditemukan (404), kosongkan ID Gist agar Gist privat dibuat ulang secara otomatis".to_string()),
+        _ => Err(format!("Gagal mengunggah ke GitHub Gist (HTTP {status})")),
       }
     }
   }
@@ -1686,12 +1686,12 @@ fn extract_github_gist_raw_or_content(
   filename: &str,
 ) -> Result<(Option<String>, Option<String>), String> {
   let parsed: GithubGistApiResp =
-    serde_json::from_str(body).map_err(|_| "解析 GitHub Gist 响应失败".to_string())?;
+    serde_json::from_str(body).map_err(|_| "Gagal mengurai respons GitHub Gist".to_string())?;
   let entry = parsed
     .files
     .get(filename)
     .and_then(|v| v.as_ref())
-    .ok_or_else(|| format!("GitHub Gist 中尚无文件 {filename}，请先在源设备上传"))?;
+    .ok_or_else(|| format!("GitHub Gist belum berisi file {filename}, silakan unggah dulu dari perangkat sumber"))?;
   if !entry.truncated {
     if let Some(ref content) = entry.content {
       let trimmed = content.trim();
@@ -1703,14 +1703,14 @@ fn extract_github_gist_raw_or_content(
   if let Some(ref raw_url) = entry.raw_url {
     return Ok((None, Some(raw_url.clone())));
   }
-  Err("GitHub Gist 同步文件内容为空".to_string())
+  Err("Isi file sinkronisasi GitHub Gist kosong".to_string())
 }
 
 pub fn validate_github_gist_raw_url(raw_url: &str) -> Result<String, String> {
   let trimmed = raw_url.trim();
-  let parsed = Url::parse(trimmed).map_err(|_| "GitHub Gist raw_url 格式无效".to_string())?;
+  let parsed = Url::parse(trimmed).map_err(|_| "Format raw_url GitHub Gist tidak valid".to_string())?;
   if !parsed.scheme().eq_ignore_ascii_case("https") {
-    return Err("GitHub Gist raw_url 仅允许 HTTPS".to_string());
+    return Err("raw_url GitHub Gist hanya mengizinkan HTTPS".to_string());
   }
   let host = parsed
     .host_str()
@@ -1718,7 +1718,7 @@ pub fn validate_github_gist_raw_url(raw_url: &str) -> Result<String, String> {
     .unwrap_or("")
     .to_ascii_lowercase();
   if host != "gist.githubusercontent.com" && host != "raw.githubusercontent.com" {
-    return Err("GitHub Gist raw_url 域名不在白名单内".to_string());
+    return Err("Domain raw_url GitHub Gist tidak ada dalam daftar putih".to_string());
   }
   Ok(parsed.as_str().to_string())
 }
@@ -1739,7 +1739,7 @@ pub async fn download_cloud_sync_bundle(
       .await
     }
     CloudSyncProvider::Http => {
-      let clean_url = normalize_http_sync_url(&cfg.url, "HTTP 同步端点")?;
+      let clean_url = normalize_http_sync_url(&cfg.url, "Endpoint Sinkronisasi HTTP")?;
       let mut headers = HashMap::new();
       if let Some((k, v)) = normalize_auth_header_pair(&cfg.auth_header_name, &cfg.auth_token)? {
         headers.insert(k, v);
@@ -1749,16 +1749,16 @@ pub async fn download_cloud_sync_bundle(
         200..=299 => {
           let trimmed = body.trim().to_string();
           if trimmed.is_empty() {
-            return Err("远端 HTTP 备份内容为空".to_string());
+            return Err("Isi cadangan HTTP jarak jauh kosong".to_string());
           }
           if trimmed.len() > MAX_SYNC_BODY_BYTES {
-            return Err("远端 HTTP 备份体积超出限制".to_string());
+            return Err("Ukuran cadangan HTTP jarak jauh melebihi batas".to_string());
           }
           Ok(trimmed)
         }
-        401 | 403 => Err("HTTP 端点认证失败（401/403）".to_string()),
-        404 => Err("远端尚无备份文件（404）".to_string()),
-        _ => Err(format!("从 HTTP 端点拉取失败（HTTP {status}）")),
+        401 | 403 => Err("Autentikasi endpoint HTTP gagal (401/403)".to_string()),
+        404 => Err("Belum ada file cadangan jarak jauh (404)".to_string()),
+        _ => Err(format!("Gagal mengambil dari endpoint HTTP (HTTP {status})")),
       }
     }
     CloudSyncProvider::Cloudflare => {
@@ -1771,26 +1771,26 @@ pub async fn download_cloud_sync_bundle(
         200..=299 => {
           let trimmed = body.trim().to_string();
           if trimmed.is_empty() {
-            return Err("Cloudflare 槽位内容为空".to_string());
+            return Err("Isi slot Cloudflare kosong".to_string());
           }
           if trimmed.len() > MAX_SYNC_BODY_BYTES {
-            return Err("Cloudflare 槽位体积超出限制".to_string());
+            return Err("Ukuran slot Cloudflare melebihi batas".to_string());
           }
           Ok(trimmed)
         }
-        401 | 403 => Err("Cloudflare 槽位访问口令不匹配（401/403）".to_string()),
-        404 => Err("Cloudflare 槽位尚无备份文件（404）".to_string()),
-        _ => Err(format!("从 Cloudflare 槽位拉取失败（HTTP {status}）")),
+        401 | 403 => Err("Kata sandi akses slot Cloudflare tidak cocok (401/403)".to_string()),
+        404 => Err("Slot Cloudflare belum memiliki file cadangan (404)".to_string()),
+        _ => Err(format!("Gagal mengambil dari slot Cloudflare (HTTP {status})")),
       }
     }
     CloudSyncProvider::GithubGist => {
       let tok = cfg.auth_token.trim();
       if tok.is_empty() {
-        return Err("请填写 GitHub Token".to_string());
+        return Err("Silakan isi GitHub Token".to_string());
       }
       let filename = normalize_github_gist_filename(cfg.filename.as_deref())?;
       let gid = normalize_github_gist_id(&cfg.gist_id)?
-        .ok_or_else(|| "尚未绑定 GitHub Gist ID，请先在源设备上传或填写 Gist ID".to_string())?;
+        .ok_or_else(|| "ID GitHub Gist belum terikat, silakan unggah dulu dari perangkat sumber atau isi ID Gist yang sudah ada".to_string())?;
       let api_url = format!("https://api.github.com/gists/{gid}");
       let headers = build_github_headers(tok);
       let (status, body) = cloud_http_request(app, "GET", &api_url, headers, None, false).await?;
@@ -1809,23 +1809,23 @@ pub async fn download_cloud_sync_bundle(
             let (raw_st, raw_body) =
               cloud_http_request(app, "GET", &safe_raw_url, raw_headers, None, true).await?;
             if !(200..300).contains(&raw_st) {
-              return Err(format!("读取 GitHub Gist 原文失败（HTTP {raw_st}）"));
+              return Err(format!("Gagal membaca konten mentah GitHub Gist (HTTP {raw_st})"));
             }
             raw_body.trim().to_string()
           } else {
-            return Err("GitHub Gist 文件内容不可用".to_string());
+            return Err("Isi file GitHub Gist tidak tersedia".to_string());
           };
           if text.is_empty() {
-            return Err("GitHub Gist 备份文件为空".to_string());
+            return Err("File cadangan GitHub Gist kosong".to_string());
           }
           if text.len() > MAX_SYNC_BODY_BYTES {
-            return Err("GitHub Gist 备份体积超出限制".to_string());
+            return Err("Ukuran cadangan GitHub Gist melebihi batas".to_string());
           }
           Ok(text)
         }
-        401 | 403 => Err("GitHub Token 无效或无权读取该 Gist（401/403）".to_string()),
-        404 => Err("找不到指定的 GitHub Gist（404）".to_string()),
-        _ => Err(format!("从 GitHub Gist 拉取失败（HTTP {status}）")),
+        401 | 403 => Err("GitHub Token tidak valid atau tidak berhak membaca Gist ini (401/403)".to_string()),
+        404 => Err("Gist yang ditentukan tidak ditemukan (404)".to_string()),
+        _ => Err(format!("Gagal mengambil dari GitHub Gist (HTTP {status})")),
       }
     }
   }
@@ -1870,25 +1870,25 @@ pub fn normalize_webdav_target(
 ) -> Result<(String, String, String), String> {
   let trimmed_url = raw_url.trim();
   if trimmed_url.is_empty() {
-    return Err("请填写 WebDAV 服务地址（如 https://dav.jianguoyun.com/dav/）".to_string());
+    return Err("Silakan isi alamat layanan WebDAV (mis. https://dav.jianguoyun.com/dav/)".to_string());
   }
-  let mut parsed = Url::parse(trimmed_url).map_err(|_| "WebDAV 服务地址格式无效".to_string())?;
+  let mut parsed = Url::parse(trimmed_url).map_err(|_| "Format alamat layanan WebDAV tidak valid".to_string())?;
   let scheme = parsed.scheme().to_ascii_lowercase();
   let host = parsed
     .host_str()
     .map(str::trim)
     .filter(|h| !h.is_empty())
-    .ok_or_else(|| "WebDAV 服务地址缺少域名或主机".to_string())?
+    .ok_or_else(|| "Alamat layanan WebDAV tidak memiliki domain atau host".to_string())?
     .to_string();
   let allow_http = scheme == "http" && is_local_or_private_host(&host);
   if scheme != "https" && !allow_http {
-    return Err("公网 WebDAV 仅允许使用 HTTPS 地址".to_string());
+    return Err("WebDAV publik hanya mengizinkan alamat HTTPS".to_string());
   }
   if !parsed.username().is_empty() || parsed.password().is_some() {
-    return Err("请将 WebDAV 用户名和密码填写到下方专用输入框，不要写在 URL 中".to_string());
+    return Err("Silakan isi nama pengguna dan kata sandi WebDAV di kolom khusus di bawah, jangan tulis di URL".to_string());
   }
   if parsed.query().is_some() || parsed.fragment().is_some() {
-    return Err("WebDAV 地址不应包含查询参数或片段".to_string());
+    return Err("Alamat WebDAV sebaiknya tidak berisi parameter query atau fragmen".to_string());
   }
 
   let raw_file = raw_filename.unwrap_or("").trim();
@@ -1899,7 +1899,7 @@ pub fn normalize_webdav_target(
   };
   let parts: Vec<&str> = clean_filename.split('/').collect();
   if parts.is_empty() || parts.iter().any(|p| p.is_empty() || *p == "." || *p == "..") {
-    return Err("WebDAV 同步文件名格式无效".to_string());
+    return Err("Format nama file sinkronisasi WebDAV tidak valid".to_string());
   }
   clean_filename = parts.join("/");
 
@@ -1923,7 +1923,7 @@ pub fn normalize_webdav_target(
   let base_dir_url = parsed.as_str().to_string();
   let full_url = parsed
     .join(&clean_filename)
-    .map_err(|_| "拼接 WebDAV 文件地址失败".to_string())?
+    .map_err(|_| "Gagal menggabungkan alamat file WebDAV".to_string())?
     .to_string();
   Ok((base_dir_url, clean_filename, full_url))
 }
@@ -1960,9 +1960,9 @@ async fn webdav_http_request(
       .connect_timeout(Duration::from_secs(15))
       .timeout(Duration::from_secs(30))
       .build()
-      .map_err(|e| format!("初始化 WebDAV 请求失败: {e}"))?;
+      .map_err(|e| format!("Gagal menginisialisasi permintaan WebDAV: {e}"))?;
     let http_method = reqwest::Method::from_bytes(method.as_bytes())
-      .map_err(|_| "不支持的 HTTP 方法".to_string())?;
+      .map_err(|_| "Metode HTTP tidak didukung".to_string())?;
     let mut req = client.request(http_method, url);
     for (k, v) in headers {
       req = req.header(&k, v);
@@ -1973,12 +1973,12 @@ async fn webdav_http_request(
     let resp = req
       .send()
       .await
-      .map_err(|e| format!("连接 WebDAV 服务失败: {e}"))?;
+      .map_err(|e| format!("Gagal terhubung ke layanan WebDAV: {e}"))?;
     let status = resp.status().as_u16();
     let text = resp
       .text()
       .await
-      .map_err(|e| format!("读取 WebDAV 响应失败: {e}"))?;
+      .map_err(|e| format!("Gagal membaca respons WebDAV: {e}"))?;
     Ok((status, text))
   }
   #[cfg(mobile)]
@@ -2026,26 +2026,26 @@ pub async fn test_webdav_connection(
     }
   };
   if status == 401 || status == 403 {
-    return Err("WebDAV 认证失败，请检查账号或应用密码".to_string());
+    return Err("Autentikasi WebDAV gagal, periksa akun atau kata sandi aplikasi".to_string());
   }
   if status == 404 {
-    return Err("WebDAV 目录不存在（HTTP 404），请确认路径已在网盘中创建".to_string());
+    return Err("Direktori WebDAV tidak ada (HTTP 404), pastikan jalur sudah dibuat di cloud drive".to_string());
   }
   if !(200..300).contains(&status) {
-    return Err(format!("WebDAV 服务异常（HTTP {status}）"));
+    return Err(format!("Layanan WebDAV bermasalah (HTTP {status})"));
   }
   let (head_status, _) = webdav_http_request(app, "HEAD", &full_url, headers, None).await?;
   if head_status == 401 {
-    return Err("WebDAV 认证失败，请检查账号或应用密码".to_string());
+    return Err("Autentikasi WebDAV gagal, periksa akun atau kata sandi aplikasi".to_string());
   }
   if head_status == 403 {
-    return Err("WebDAV 目标目录无访问权限（HTTP 403），如使用坚果云请指定子目录（例如 /dav/diehao/）".to_string());
+    return Err("Direktori target WebDAV tidak memiliki izin akses (HTTP 403); jika menggunakan Jianguoyun, tentukan subdirektori (mis. /dav/diehao/)".to_string());
   }
   let file_exists = (200..300).contains(&head_status);
   let message = if file_exists {
-    "WebDAV 连接成功，已检测到远端同步备份文件".to_string()
+    "WebDAV berhasil terhubung, file cadangan sinkronisasi jarak jauh terdeteksi".to_string()
   } else {
-    "WebDAV 连接成功（远端尚无备份文件，可点击上传创建）".to_string()
+    "WebDAV berhasil terhubung (belum ada file cadangan jarak jauh, klik unggah untuk membuat)".to_string()
   };
   Ok(WebDavTestResult {
     ok: true,
@@ -2085,11 +2085,11 @@ pub async fn upload_webdav_bundle(
   let _ = (base_dir_url, clean_filename);
   match status {
     200..=299 => Ok(full_url),
-    401 | 403 => Err("WebDAV 认证失败，请检查账号或应用密码".to_string()),
+    401 | 403 => Err("Autentikasi WebDAV gagal, periksa akun atau kata sandi aplikasi".to_string()),
     404 | 409 => Err(format!(
-      "远端目录不存在（HTTP {status}），请先在 WebDAV 网盘中创建对应目录"
+      "Direktori jarak jauh tidak ada (HTTP {status}), buat dulu direktori terkait di cloud drive WebDAV"
     )),
-    _ => Err(format!("上传到 WebDAV 失败（HTTP {status}）")),
+    _ => Err(format!("Gagal mengunggah ke WebDAV (HTTP {status})")),
   }
 }
 
@@ -2107,16 +2107,16 @@ pub async fn download_webdav_bundle(
     200..=299 => {
       let trimmed = body.trim().to_string();
       if trimmed.is_empty() {
-        return Err("远端 WebDAV 备份文件为空".to_string());
+        return Err("File cadangan WebDAV jarak jauh kosong".to_string());
       }
       if trimmed.len() > MAX_SYNC_BODY_BYTES {
-        return Err("远端 WebDAV 备份文件体积超出限制".to_string());
+        return Err("Ukuran file cadangan WebDAV jarak jauh melebihi batas".to_string());
       }
       Ok(trimmed)
     }
-    401 | 403 => Err("WebDAV 认证失败，请检查账号或应用密码".to_string()),
-    404 => Err("远端尚无备份文件，请先在源设备点击「加密上传到 WebDAV」".to_string()),
-    _ => Err(format!("从 WebDAV 拉取失败（HTTP {status}）")),
+    401 | 403 => Err("Autentikasi WebDAV gagal, periksa akun atau kata sandi aplikasi".to_string()),
+    404 => Err("Belum ada file cadangan jarak jauh, silakan klik \"Enkripsi dan unggah ke WebDAV\" di perangkat sumber terlebih dahulu".to_string()),
+    _ => Err(format!("Gagal mengambil dari WebDAV (HTTP {status})")),
   }
 }
 
@@ -2180,7 +2180,7 @@ mod tests {
 
     let encrypted = encrypt_sync_bundle(&payload, "pass1234").expect("encrypt ok");
     let err = decrypt_sync_bundle(&encrypted, "wrong999").unwrap_err();
-    assert!(err.contains("口令错误"));
+    assert!(err.contains("Kata sandi")); // Pesan error kini Indonesia (agung.3)
     let dec = decrypt_sync_bundle(&encrypted, "pass1234").expect("decrypt ok");
     assert_eq!(dec.accounts.len(), 1);
     assert_eq!(dec.accounts[0].alias, "work@example.com");
@@ -2199,7 +2199,7 @@ mod tests {
     assert_eq!(pass, "123456");
 
     let err = parse_lan_target("8.8.8.8:8080", "123456").unwrap_err();
-    assert!(err.contains("内网"));
+    assert!(err.contains("intranet")); // Pesan error kini Indonesia (agung.3)
   }
 
   #[test]

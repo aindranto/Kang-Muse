@@ -14,7 +14,7 @@ function localizeProviderShortName(prov: Pick<ProviderInfo, "shortName"> | null 
 
 function localizeAccountAlias(alias: string | null | undefined): string {
   const clean = (alias ?? "").trim();
-  return clean === "已登录账号" ? t("已登录账号") : (alias ?? "");
+  return clean === "已登录账号" ? t("已登录账号") : (alias ?? ""); // Alias default dari backend (Mandarin) — bandingkan apa adanya, jangan diubah
 }
 import "./styles.css";
 
@@ -109,13 +109,13 @@ type AccountDraft = {
 };
 
 const TIMEZONE_PRESETS: Array<{ label: string; value: string }> = [
-  { label: "跟随系统", value: "" },
-  { label: "纽约", value: "America/New_York" },
-  { label: "洛杉矶", value: "America/Los_Angeles" },
-  { label: "伦敦", value: "Europe/London" },
-  { label: "东京", value: "Asia/Tokyo" },
-  { label: "新加坡", value: "Asia/Singapore" },
-  { label: "上海", value: "Asia/Shanghai" },
+  { label: "Ikuti sistem", value: "" },
+  { label: "New York", value: "America/New_York" },
+  { label: "Los Angeles", value: "America/Los_Angeles" },
+  { label: "London", value: "Europe/London" },
+  { label: "Tokyo", value: "Asia/Tokyo" },
+  { label: "Singapura", value: "Asia/Singapore" },
+  { label: "Shanghai", value: "Asia/Shanghai" },
   { label: "UTC", value: "UTC" },
 ];
 
@@ -716,7 +716,7 @@ const EXTERNAL_AGENT_PRESETS: Array<{
     args: "",
   },
   {
-    label: "Ollama 本地",
+    label: "Ollama Lokal",
     kind: "openai_api",
     name: "Ollama-Qwen",
     baseUrl: "http://127.0.0.1:11434/v1",
@@ -1076,10 +1076,10 @@ const DESKTOP_LIST_MAX_W = 400;
 const DESKTOP_LIST_COLLAPSE_THRESHOLD = 130;
 
 const REPLY_SOUND_PRESETS = [
-  { id: "crystal", label: "清脆琉璃", src: "/sounds/crystal.mp3" },
-  { id: "pop", label: "轻快气泡", src: "/sounds/pop.mp3" },
-  { id: "marimba", label: "温暖木琴", src: "/sounds/marimba.mp3" },
-  { id: "piano", label: "柔和钢琴", src: "/sounds/piano.mp3" },
+  { id: "crystal", label: "Kristal Jernih", src: "/sounds/crystal.mp3" },
+  { id: "pop", label: "Gelembung Ceria", src: "/sounds/pop.mp3" },
+  { id: "marimba", label: "Marimba", src: "/sounds/marimba.mp3" },
+  { id: "piano", label: "Piano Lembut", src: "/sounds/piano.mp3" },
 ] as const;
 
 function resolveReplySoundPreset(id?: string | null) {
@@ -1571,7 +1571,7 @@ function dismissDesktopNoticeNow(): void {
 
 function scheduleDesktopNoticeDismiss(text: string): void {
   clearDesktopNoticeTimer();
-  const isErr = /失败|错误|异常|拒绝|无法|失效|超时|failed|error|denied|invalid|expired|timeout|forbidden/i.test(text);
+  const isErr = /失败|错误|异常|拒绝|无法|失效|超时|failed|error|denied|invalid|expired|timeout|forbidden|gagal|ditolak|tidak valid|tidak ditemukan|tidak didukung|tidak bisa|tidak tersedia|kedaluwarsa|kehabisan waktu/i.test(text); // Deteksi kata error Mandarin dari backend + kata error Indonesia (pesan backend kini Indonesia) — jangan diubah
   const delayMs = isErr ? 5000 : 2800;
   desktopNoticeTimer = window.setTimeout(() => {
     desktopNoticeTimer = undefined;
@@ -1601,7 +1601,7 @@ function renderDesktopNoticeToast(state: ManagerSnapshot): string {
   const rawText = state.notice?.trim();
   if (!rawText) return "";
   const text = tBackend(rawText);
-  const isErr = /失败|错误|异常|拒绝|无法|失效|超时|failed|error|denied|invalid|expired|timeout|forbidden/i.test(rawText);
+  const isErr = /失败|错误|异常|拒绝|无法|失效|超时|failed|error|denied|invalid|expired|timeout|forbidden|gagal|ditolak|tidak valid|tidak ditemukan|tidak didukung|tidak bisa|tidak tersedia|kedaluwarsa|kehabisan waktu/i.test(rawText); // Deteksi kata error Mandarin dari backend + kata error Indonesia (pesan backend kini Indonesia) — jangan diubah
   return `
     <div id="wx-top-toast" class="wx-top-toast ${isErr ? "is-error" : "is-info"}" role="status" aria-live="polite">
       <span class="wx-top-toast-dot" aria-hidden="true"></span>
@@ -1750,10 +1750,10 @@ interface SidebarQuotaSummary {
 function formatCompactSidebarReset(raw: string | null): string {
   const short = formatShortResetText(raw);
   if (!short) return "";
-  if (!/(重置|有效|后|天|小时|分|秒|reset|expire|valid|\d)/i.test(short)) {
+  if (!/(重置|有效|后|天|小时|分|秒|reset|expire|valid|\d)/i.test(short)) { // Deteksi teks reset Mandarin dari backend — jangan diubah
     return "";
   }
-  return short.replace(/^约\s*/, "").trim();
+  return short.replace(/^约\s*/, "").trim(); // "约" = awalan Mandarin ("sekitar") dari backend — jangan diubah
 }
 
 function buildSidebarQuotaSummary(
@@ -1793,7 +1793,7 @@ function buildSidebarQuotaSummary(
   }
 
   if (d) {
-    const extraIsCap = Boolean(d.extraLabel && /月|周|monthly|weekly/i.test(d.extraLabel));
+    const extraIsCap = Boolean(d.extraLabel && /月|周|monthly|weekly/i.test(d.extraLabel)); // Deteksi label bulanan/mingguan Mandarin dari backend — jangan diubah
     if (extraIsCap) {
       const primaryPct =
         typeof d.planUsedPercent === "number"
@@ -1803,8 +1803,8 @@ function buildSidebarQuotaSummary(
         typeof d.extraUsedPercent === "number"
           ? Math.max(0, Math.min(100, d.extraUsedPercent))
           : null;
-      const primaryKey = /5小时|5h/i.test(d.planLabel) ? "5h {0}%" : "日 {0}%";
-      const secondaryKey = /周|weekly/i.test(d.extraLabel || "") ? "周 {0}%" : "月 {0}%";
+      const primaryKey = /5小时|5h/i.test(d.planLabel) ? "5h {0}%" : "日 {0}%"; // "5小时"/"日" = label durasi Mandarin dari backend — jangan diubah
+      const secondaryKey = /周|weekly/i.test(d.extraLabel || "") ? "周 {0}%" : "月 {0}%"; // "周"/"月" = label mingguan/bulanan Mandarin dari backend — jangan diubah
       const parts: string[] = [];
       if (primaryPct !== null) parts.push(t(primaryKey, primaryPct));
       if (secondaryPct !== null) parts.push(t(secondaryKey, secondaryPct));
@@ -3538,6 +3538,7 @@ function resolveQuotaState(acc: AccountRecord): {
     const d = acc.quotaDetail;
     const planUsed = d.planUsedPercent;
     const planVal = d.planValue || "";
+    // Deteksi teks kuota Mandarin dari backend ("用尽" = habis, "偏低" = rendah) — jangan diubah
     const planDepleted =
       (planUsed !== null && planUsed >= 100) ||
       planVal.includes("用尽") ||
@@ -3552,6 +3553,7 @@ function resolveQuotaState(acc: AccountRecord): {
     );
     const extraUsed = d.extraUsedPercent;
     const extraVal = d.extraValue || "";
+    // Deteksi teks kuota tambahan Mandarin dari backend ("用尽"/"耗尽" = habis) — jangan diubah
     const extraDepleted =
       hasExtra &&
       ((extraUsed !== null && extraUsed >= 100) ||
@@ -3559,13 +3561,14 @@ function resolveQuotaState(acc: AccountRecord): {
         extraVal.includes("耗尽") ||
         extraVal.includes("DEPLETED") ||
         /剩余\s*0(\s|个|口|$)/.test(extraVal));
+    // "偏低" = kuota rendah (teks Mandarin dari backend) — jangan diubah
     const extraLow =
       hasExtra &&
       !extraDepleted &&
       ((extraUsed !== null && extraUsed >= 85) ||
         extraVal.includes("偏低") ||
         extraVal.includes("LOW"));
-    const extraIsCap = Boolean(d.extraLabel && /月|周|monthly|weekly/i.test(d.extraLabel));
+    const extraIsCap = Boolean(d.extraLabel && /月|周|monthly|weekly/i.test(d.extraLabel)); // Deteksi label bulanan/mingguan Mandarin dari backend — jangan diubah
 
     if (extraIsCap) {
       if (planDepleted) {
@@ -3606,12 +3609,12 @@ function resolveQuotaState(acc: AccountRecord): {
     return { status: "normal", label: "", extraDepleted };
   }
 
-  if (acc.quotaPercent === 0 || Boolean(acc.quotaText?.includes("用尽"))) {
+  if (acc.quotaPercent === 0 || Boolean(acc.quotaText?.includes("用尽"))) { // "用尽" = kuota habis (teks Mandarin dari backend) — jangan diubah
     return { status: "critical", label: t("用尽"), extraDepleted: false };
   }
   if (
     (typeof acc.quotaPercent === "number" && acc.quotaPercent <= 15) ||
-    Boolean(acc.quotaText?.includes("偏低"))
+    Boolean(acc.quotaText?.includes("偏低")) // "偏低" = kuota rendah (teks Mandarin dari backend) — jangan diubah
   ) {
     return { status: "low", label: t("偏低"), extraDepleted: false };
   }
@@ -3635,10 +3638,10 @@ function scoreAccountAvailability(
   }
   const d = acc.quotaDetail;
   if (d) {
-    if (d.planUsedPercent === null && /无限|UNLIMITED/i.test(d.planValue)) {
+    if (d.planUsedPercent === null && /无限|UNLIMITED/i.test(d.planValue)) { // "无限" = tanpa batas (teks Mandarin dari backend) — jangan diubah
       return { tier: 6, score: 100, available: true };
     }
-    const extraIsCap = Boolean(d.extraLabel && /月|周|monthly|weekly/i.test(d.extraLabel));
+    const extraIsCap = Boolean(d.extraLabel && /月|周|monthly|weekly/i.test(d.extraLabel)); // Deteksi label bulanan/mingguan Mandarin dari backend — jangan diubah
     if (q.status === "extra") {
       const extraRem =
         typeof d.extraUsedPercent === "number" ? Math.max(0, 100 - d.extraUsedPercent) : 50;
@@ -3678,10 +3681,10 @@ function compareAccountAvailability(
 function formatShortResetText(raw: string | null): string {
   const clean = (raw ?? "").trim();
   if (!clean) return "";
-  const m = clean.match(/^(?:每周限额将在|周限额重置时间[:：]?|将在)\s*(.+?)\s*$/);
+  const m = clean.match(/^(?:每周限额将在|周限额重置时间[:：]?|将在)\s*(.+?)\s*$/); // Pola teks reset mingguan Mandarin dari backend — jangan diubah
   if (m && m[1]) {
     const inner = m[1].trim();
-    const zhReset = inner.endsWith("重置") ? inner : t("{0}重置", inner);
+    const zhReset = inner.endsWith("重置") ? inner : t("{0}重置", inner); // "重置" = reset (akhiran Mandarin dari backend) — jangan diubah
     return tBackend(zhReset);
   }
   return tBackend(clean);
@@ -3699,9 +3702,9 @@ function formatShortExtraText(
     return null;
   }
   const prefix =
-    detail.extraLabel && /月|monthly/i.test(detail.extraLabel)
+    detail.extraLabel && /月|monthly/i.test(detail.extraLabel) // "月" = bulanan (teks Mandarin dari backend) — jangan diubah
       ? t("月")
-      : detail.extraLabel && /周|weekly/i.test(detail.extraLabel)
+      : detail.extraLabel && /周|weekly/i.test(detail.extraLabel) // "周" = mingguan (teks Mandarin dari backend) — jangan diubah
         ? t("周")
         : t("额外");
   if (extraDepleted) {
@@ -3714,11 +3717,11 @@ function formatShortExtraText(
       : tBackend(parsed.main.replace(/^已使用\s*/, "").trim());
   const rawNote = parsed.note
     ? parsed.note
-        .replace(/个?口令$/, "")
+        .replace(/个?口令$/, "") // "口令" = token (akhiran Mandarin dari backend) — jangan diubah
         .replace(/\s*tokens?$/i, "")
         .trim()
     : "";
-  const remMatch = rawNote.match(/^剩余\s*(.+)$/);
+  const remMatch = rawNote.match(/^剩余\s*(.+)$/); // "剩余" = sisa (awalan Mandarin dari backend) — jangan diubah
   const notePart = remMatch ? t("余 {0}", remMatch[1].trim()) : tBackend(rawNote);
   if (pctPart && notePart) {
     return `${prefix} ${pctPart} · ${notePart}`;
@@ -5598,6 +5601,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         const cls = result.latencyMs < 300 ? "fast" : result.latencyMs <= 1000 ? "medium" : "slow";
         return `<span class="pool-sub-latency ${cls}" title="${escapeHtml(result.message || `${result.latencyMs}ms`)}">${result.latencyMs}ms</span>`;
       }
+      // Deteksi kata error Mandarin dari pesan hasil tes proxy — jangan diubah
       const shortErr = /403|451|受限|封锁|拦截/.test(result.message)
         ? t("受限")
         : /429|限流/.test(result.message)
@@ -6296,11 +6300,11 @@ function renderAccountRowHtml(
       : t("正在同步额度明细…");
     const quotaLabel = acc.quotaText ? tBackend(acc.quotaText) : fallbackLabel;
     const isEmpty =
-      acc.quotaPercent === 0 || Boolean(acc.quotaText?.includes("用尽"));
+      acc.quotaPercent === 0 || Boolean(acc.quotaText?.includes("用尽")); // "用尽" = kuota habis (teks Mandarin dari backend) — jangan diubah
     const isLow =
       !isEmpty &&
       ((typeof acc.quotaPercent === "number" && acc.quotaPercent <= 20) ||
-        Boolean(acc.quotaText?.includes("偏低")));
+        Boolean(acc.quotaText?.includes("偏低"))); // "偏低" = kuota rendah (teks Mandarin dari backend) — jangan diubah
     const subClass = isEmpty
       ? "account-sub quota-empty"
       : isLow
@@ -6340,7 +6344,7 @@ function renderAccountRowHtml(
     !hasPageError &&
     acc.authState === "authenticated" &&
     acc.autoAlias &&
-    acc.alias === "已登录账号";
+    acc.alias === "已登录账号"; // Alias default dari backend (Mandarin) — jangan diubah
 
   return `
     <div class="${rowClass}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${!isMobile && canReorder ? `draggable="true"` : ""}>
@@ -7612,7 +7616,7 @@ function renderNativeDirectStageCard(
         ]
           .filter(Boolean)
           .join(" · ")
-      : acc.quotaText && acc.quotaText !== "协议已连接"
+      : acc.quotaText && acc.quotaText !== "协议已连接" // "协议已连接" = nilai default quotaText dari backend Rust — jangan diubah
         ? tBackend(acc.quotaText)
         : "";
     const cueQuotaTitle = acc.quotaDetail?.extraSubtext
@@ -8204,7 +8208,7 @@ function isAsciiWordChar(ch: string | undefined): boolean {
   return Boolean(ch && /^[A-Za-z0-9_]$/.test(ch));
 }
 
-const ALL_MENTION_KEYWORDS = ["全体成员", "所有人", "全体", "all", "semua"];
+const ALL_MENTION_KEYWORDS = ["全体成员", "所有人", "全体", "all", "semua"]; // Kata kunci @semua: Mandarin untuk pesan berbahasa Mandarin; "all"/"semua" untuk Inggris/Indonesia — jangan diubah
 
 function memberProviderTag(providerId: string): string {
   if (providerId === "muse") return "Muse";
