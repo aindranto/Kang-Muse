@@ -237,19 +237,19 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: macos-universal-dmg
           path: ${{ runner.temp }}/artifacts/macos
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: windows-x64-nsis
           path: ${{ runner.temp }}/artifacts/windows
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: android-universal-release
           path: ${{ runner.temp }}/artifacts/android
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ios-unsigned-ipa
           path: ${{ runner.temp }}/artifacts/ios
