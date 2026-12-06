@@ -1,0 +1,19 @@
+name = "maam-sync-relay"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# FORK (maam-agung): domain relay upstream dihapus. Isi dengan domain
+# Cloudflare Worker self-hosted milikmu sendiri sebelum deploy, contoh:
+#   { pattern = "sync.milikmu.example", custom_domain = true }
+# Tanpa domain sendiri, JANGAN deploy file ini.
+routes = [
+  { pattern = "sync.YOUR-DOMAIN.example", custom_domain = true }
+]
+
+[[durable_objects.bindings]]
+name = "RELAY_DROPS"
+class_name = "RelayDropDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayDropDO"]
