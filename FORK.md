@@ -3,12 +3,17 @@
 Fork lokal dari **ldjx7/multi-agent-account-manager v0.5.1**
 (commit upstream `34a2769`), dibuat **2026-12-06**.
 
-- Versi fork: **v0.5.1-agung.2** (lihat `CHANGELOG-FORK.md`)
+- Versi fork: **v0.5.1-agung.3** (lihat `CHANGELOG-FORK.md`)
 - Lisensi: Apache-2.0 (file `LICENSE` asli dipertahankan; kredit upstream
   di `NOTICE-FORK.md`)
-- Status: **fork lokal saja — BELUM di-push ke GitHub.** Remote yang ada
-  hanya `upstream` (read-only, URL upstream). TIDAK ADA remote `origin`
-  ke akun Agung, karena koneksi GitHub belum dibuat.
+- Status: **agung.1 dan agung.2 sudah di GitHub**
+  ([aindranto/Kang-Muse](https://github.com/aindranto/Kang-Muse),
+  commit `2e8a387` + `cfaaf2`); **agung.3 commit lokal saja, belum
+  di-push.** Branch `main` di GitHub sudah diprotect (wajib PR), jadi
+  publish agung.3 nanti lewat browser/PR setelah Agung review. Remote
+  lokal yang ada hanya `upstream` (read-only, URL upstream); tidak ada
+  remote `origin` — push selama ini dilakukan lewat browser (Codespace)
+  sebagai `aindranto`, tanpa token di chat.
 
 ## Kenapa fork ini dibuat
 
@@ -36,7 +41,7 @@ adalah implementasi publik terdekat dari ide itu, tapi:
 - `relay-worker/wrangler.toml`: route domain upstream diganti placeholder
   `sync.YOUR-DOMAIN.example` — wajib diganti domain sendiri sebelum deploy.
 - `README.md` (bagian sync) + teks UI di `src/main.ts` diperbarui:
-  tidak ada lagi "relay default / 官网".
+  tidak ada lagi "relay default / situs resmi upstream".
 - Verifikasi: `grep -r "sync.ldjx7.qzz.io"` di seluruh fork = **0 hasil**
   (kecuali dokumen ini dan `CHANGELOG-FORK.md` sebagai catatan penghapusan).
 - Test baru: `sync_bundle::tests::fork_no_default_third_party_relay`.
@@ -129,6 +134,26 @@ adalah implementasi publik terdekat dari ide itu, tapi:
 - Sisa Mandarin: nilai `id.ts` 0 karakter; pesan error backend Rust
   (±2.094 baris) masih Mandarin — gelombang berikutnya. Detail +
   contoh sebelum/sesudah di `CHANGELOG-FORK.md`.
+
+### 8. Bersihkan sisa Mandarin, termasuk README (v0.5.1-agung.3)
+
+- Total karakter CJK repo (teks): 56.482 → 33.486; backend Rust
+  (`src-tauri/src/*.rs`): 19.623 → 4.293.
+- `session_manager.rs` 10.135 → 3.339 (pesan error/notifikasi/approval
+  + template prompt diskusi grup); `sync_bundle.rs` 1.927 → 19;
+  `lib.rs` 1.245 → 0; file protokol 2.474 → 601; plugin native
+  Android/iOS 103 string diterjemahkan (error + kamera + installer);
+  `README.md` 36 → 4 karakter (hanya nama upstream "叠号" ×2).
+- Perbaikan nyata saat verifikasi: sanitizer kesimpulan ronde kini
+  menerima penanda lama Mandarin dan baru Indonesia; placeholder kuota
+  diselaraskan di semua produsen (Rust + blob JS native) dan comparator
+  tetap menerima placeholder lama; 4 baris string Rust rusak (kutip
+  `"` polos ganti 「」) diperbaiki jadi “…”;
+  regex deteksi error `main.ts` ditambah kata kunci Indonesia.
+- Yang dipertahankan sengaja: key string sumber `id.ts`/`en.ts`/
+  `i18n.ts`, regex/deteksi Mandarin dari backend & halaman web,
+  string yang dicocokkan frontend, nama provider/protokol, data test,
+  screenshot PNG. Detail + hitungan per file di `CHANGELOG-FORK.md`.
 
 ## Verifikasi (lokal, 2026-12-06)
 

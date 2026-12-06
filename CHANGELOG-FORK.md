@@ -2,6 +2,146 @@
 
 Format: versi fork mengikuti upstream + suffix `-agung.N`.
 
+## [v0.5.1-agung.3] — 2026-12-06
+
+Atas permintaan Agung 18:12 WIB: "lakukan protect branch, beresin sisa
+mandarin termasuk di readme". Commit lokal saja, belum di-push — branch
+`main` di GitHub sudah diprotect (wajib PR), jadi publish agung.3 nanti
+lewat browser/PR setelah Agung review. Protect branch dikerjakan terpisah
+lewat browser; bagian ini hanya pembersihan Mandarin.
+
+### Sisa Mandarin dibersihkan (diukur dengan Python, regex `[\u4e00-\u9fff]`)
+
+Total karakter CJK di seluruh repo (teks, tanpa file biner):
+**56.482 → 33.486**. Backend Rust (`src-tauri/src/*.rs`):
+**19.623 → 4.293**.
+
+- **`src-tauri/src/session_manager.rs`: 10.135 → 3.339.** Semua pesan
+  error/validasi, judul/isi notifikasi, pesan approval & sinkronisasi,
+  dan template prompt diskusi grup AI kini Indonesia
+  ("[Pengaturan Peran]", "[Persyaratan Tahap]", "Draf Final",
+  "Tinjauan Silang", "Estafet A2A", "Berpikir…", "Mengetik…",
+  "Menunggu otorisasi…"). Contoh: "未找到对应的小豆账号" →
+  "Tidak ditemukan akun Xiaodou yang cocok".
+- **`src-tauri/src/sync_bundle.rs`: 1.927 → 19.** Pesan
+  error/validasi sinkronisasi, backup, WebDAV, Gist, Cloudflare kini
+  Indonesia ("Kata sandi sinkronisasi minimal 4 karakter",
+  "Alamat layanan relay harus berupa domain HTTPS publik"). Label tombol
+  yang dirujuk pesan error diselaraskan dengan label UI
+  ("Enkripsi dan unggah ke WebDAV").
+- **`src-tauri/src/lib.rs`: 1.245 → 0.** Bersih.
+- **`src-tauri/src/platform.rs`: 1.171 → 3** (sisa hanya data test).
+  **`src-tauri/src/updater.rs`: 568 → 0**,
+  **`src-tauri/src/proxy_bridge.rs`: 448 → 0**,
+  **`src-tauri/src/group_transport.rs`: 194 → 0** — bersih.
+- **File protokol (`protocol_muse/hark/cue/dot/xiaodou.rs`):
+  2.474 → 601.** Pesan error/status/login kini Indonesia
+  ("Login Muse sudah kedaluwarsa", "Autentikasi ChatGPT Dot sudah
+  kedaluwarsa, silakan login kembali", label tombol approval
+  "Izinkan/Tolak/Selalu izinkan" — nilai wire `allow`/`deny` tidak
+  berubah). Label kuota dipertahankan (lihat bawah).
+- **`src-tauri/src/storage.rs`: 463 → 91** (sisa: string pencocokan
+  kuota + data test). **`src-tauri/src/providers.rs`: 26 → 6**
+  ("Diaktifkan", "Situs Kustom").
+- **Plugin native Android/iOS: 103 string diterjemahkan.** Semua pesan
+  error `AccountSessionLanguage.text(...)` di `AccountSessionPlugin`
+  (Kotlin/Swift) kini Indonesia ("Gagal memeriksa kemampuan WebView
+  Android", "WebView sistem tidak mendukung MULTI_PROFILE",
+  "Tidak bisa membuka pemindai kode QR"), begitu juga string langsung
+  di `AccountWebActivity`/`AccountWebViewController` dan pesan kamera
+  di `QrScannerActivity`/`QrScannerViewController` (kini 0 CJK).
+  `localizeTitle` diperbaiki: cabang non-Inggris sebelumnya mengembalikan
+  mentah Mandarin; kini memetakan ke Indonesia ("Akun sudah masuk").
+  Blob JS kuota di plugin diselaraskan placeholder-nya
+  ("Kuota mencukupi", "Sedang menyinkronkan kuota…").
+- **`README.md`: 36 → 4 karakter CJK.** Seluruh isi kini Bahasa
+  Indonesia (judul, tabel layanan, fitur, cara pakai, sinkronisasi,
+  proxy). Sisa 4 karakter hanya nama upstream "叠号" ×2 (atribusi).
+  Nama provider 小豆 → Xiaodou; contoh grup Clash `账号1出口` →
+  `Akun1Keluar`.
+- **`src/main.ts`:** regex deteksi error di toast (`isErr`, 2 tempat)
+  ditambah kata kunci Indonesia (`gagal`, `ditolak`, `tidak valid`,
+  `kedaluwarsa`, `kehabisan waktu`, …) — sebelumnya hanya cocok dengan
+  pesan Mandarin/Inggris, sementara pesan backend kini Indonesia.
+- **`community.json`, `index.html`, `release.yml`,
+  `scripts/build-ios-ipa.sh`, `src/styles.css`, `tauri.conf.json`:**
+  sisa Mandarin dari pekerjaan koordinator sebelumnya (judul
+  "Kang-Muse", label komunitas Indonesia, pesan error skrip iOS).
+
+### Perbaikan nyata yang ketahuan saat verifikasi (bukan sekadar terjemahan)
+
+- **Sanitizer kesimpulan ronde kini menerima dua format penanda**
+  (`sanitize_shared_context_for_prompt`/`_for_hark`): format lama
+  Mandarin "[本轮结论汇总 · topik]" (dari shared context lama) dan
+  format baru "[Ringkasan Kesimpulan Ronde Ini · topik]" — keduanya
+  dinormalisasi ke "Kesimpulan yang Ada (Topik: …)". Sebelum perbaikan
+  ini, sanitizer hanya mengenali format baru sehingga shared context
+  lama lolos tanpa diproses (ketahuan dari 1 test yang gagal).
+  Perbaikan terkait: penutup kurung hark menerima `)` ASCII maupun
+  `）` fullwidth; format "- Pandangan 1:" (dengan spasi) kini dikenali
+  hark sanitizer (sebelumnya cek digit gagal karena spasi).
+- **Placeholder kuota diselaraskan di semua produsen:**
+  `protocol_muse.rs:277` ("额度充足" → "Kuota mencukupi"), blob JS
+  native Android/iOS, dan comparator `session_manager.rs` — yang
+  terakhir juga tetap menerima placeholder lama ("额度充足" /
+  "正在同步额度…") untuk data tersimpan lama.
+- **4 baris string Rust rusak diperbaiki:** terjemahan sebelumnya
+  mengganti 「」 dengan `"` polos sehingga literal string putus
+  (`platform.rs:2729`, `sync_bundle.rs:793`, `group_transport.rs:398`,
+  `site_adapters.rs:298`, plus 1 baris di `sync_bundle.rs:2118`).
+  Semua diganti tanda kutip Indonesia “…” (tidak perlu escape).
+  2 assert test di `sync_bundle.rs` diperbarui ke pesan baru
+  ("Kata sandi", "intranet").
+- **7 ekspektasi test di `session_manager.rs` diperbarui** ke string
+  Indonesia baru (header prompt "[Materi Latar]", "Latar referensi:",
+  "Persyaratan jawaban:", "Pertanyaan:", "Referensi yang diketahui",
+  "Poin-poin Latar (…):", "Autentikasi Login · …",
+  "[Menerima balasan gambar/lampiran]"). Test lain yang memakai data
+  Mandarin sebagai fixture/deteksi tidak diubah.
+
+### Yang TIDAK berubah (logika)
+
+- Relay default tetap kosong, `accounts.json` 0600, `approvals.log`,
+  `max_rounds` default 3, `require_approval_for_distribution=true`,
+  `auto_approve=false`, WebView-only. Jalur protokol Muse tidak disentuh
+  (hanya string pesannya). Regex deteksi Mandarin tidak diubah.
+
+### Sisa Mandarin — sengaja dipertahankan, dengan alasan
+
+- **(a) Key string sumber (tidak tampil): ±19.349 karakter.**
+  `src/locales/id.ts` (8.615) + `en.ts` (8.625) + `src/i18n.ts`
+  (2.109): key-nya Mandarin, nilainya sudah Indonesia. `src/main.ts`
+  9.432 karakter: 9.264 di antaranya key `t()`/`tHtml()` (diterjemahkan
+  via `id.ts`; 2 di antaranya string multi-baris `tHtml()`),
+  sisanya regex/komentar deteksi.
+- **(b) Screenshot PNG di `docs/screenshots/`** — gambar biner,
+  diabaikan dari hitungan.
+- **(c) Deteksi & protokol (tidak tampil apa adanya):** regex/deteksi
+  teks Mandarin dari backend & halaman web target (kuota, status,
+  login, tombol situs: `site_adapters.rs` 180, `protocol_dot.rs` 185
+  sebagian, `protocol_cue.rs` 147 sebagian); string yang dicocokkan
+  frontend (`已登录账号`, `待登录账号`, `协议已连接`, `用尽`, `偏低`,
+  `耗尽`, label kuota `日/周/月/5小时`, `无限`, prefix `已使用 `/`剩余 `);
+  nama provider/protokol & identifier (`小豆`, `豆包`, `com.ldjx…`);
+  data test & fixture (nama akun tes, mock chat, nama node test);
+  komentar penjelas.
+- **(d) Teks tampil ke user:** sudah Indonesia — kecuali yang tercantum
+  di (c) di atas, yang memang bukan teks tampil.
+
+### Verifikasi (2026-12-06, setelah semua perbaikan)
+
+- `npx tsc --noEmit`: **LOLOS** (exit 0).
+- `cargo check --lib`: **LOLOS** (exit 0, Rust stable 1.100.1,
+  9 warning dead-code upstream — sama seperti agung.1/2).
+- `cargo test --lib`: **LOLOS — 84 passed, 0 failed.**
+  Riwayat jujur: pertama gagal kompilasi (20 error — 4 baris string
+  rusak di atas), lalu 7 test gagal (ekspektasi masih Mandarin),
+  lalu 1 test gagal (penutup kurung hark `)` vs `）`), lalu 1 test
+  gagal (spasi di "- Pandangan 1:") — semuanya diperbaiki, lalu
+  84/84 lolos.
+- Hitungan CJK di atas dihitung ulang dengan Python sesudah semua
+  perbaikan; file biner (PNG) tidak masuk hitungan.
+
 ## [v0.5.1-agung.2] — 2026-12-06
 
 Atas permintaan Agung 17:46 WIB: fork ini untuk pengguna Indonesia —

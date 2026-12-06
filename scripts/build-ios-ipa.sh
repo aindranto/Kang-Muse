@@ -22,7 +22,7 @@ cargo build --manifest-path src-tauri/Cargo.toml --target aarch64-apple-ios --re
 LIB_SRC="$ROOT_DIR/src-tauri/target/aarch64-apple-ios/release/libmulti_agent_account_manager_lib.a"
 LIB_DST_DIR="$ROOT_DIR/src-tauri/gen/apple/Externals/arm64/release"
 if [ ! -f "$LIB_SRC" ]; then
-  echo "未找到编译后的 iOS 静态库: $LIB_SRC" >&2
+  echo "Tidak ditemukan pustaka statis iOS hasil kompilasi: $LIB_SRC" >&2
   exit 1
 fi
 mkdir -p "$LIB_DST_DIR"
@@ -65,29 +65,29 @@ if "- sdk: AVFoundation.framework" not in text:
     if anchor in text:
         text = text.replace(anchor, anchor + "      - sdk: AVFoundation.framework\n", 1)
 
-text = text.replace("      PRODUCT_NAME: 叠号\n", "      PRODUCT_NAME: AccountManager\n")
+text = text.replace("      PRODUCT_NAME: Kang-Muse\n", "      PRODUCT_NAME: AccountManager\n")
 if "        CFBundleDisplayName:" not in text:
     text = text.replace(
         "        LSRequiresIPhoneOS: true\n",
-        "        CFBundleDisplayName: 叠号\n        LSRequiresIPhoneOS: true\n",
+        "        CFBundleDisplayName: Kang-Muse\n        LSRequiresIPhoneOS: true\n",
         1,
     )
 if "        NSLocalNetworkUsageDescription:" not in text:
     text = text.replace(
         "        LSRequiresIPhoneOS: true\n",
-        "        LSRequiresIPhoneOS: true\n        NSLocalNetworkUsageDescription: 用于局域网多端加密同步账号与登录态\n",
+        "        LSRequiresIPhoneOS: true\n        NSLocalNetworkUsageDescription: Untuk sinkronisasi akun dan status login terenkripsi antar perangkat melalui jaringan lokal\n",
         1,
     )
 if "        NSCameraUsageDescription:" not in text:
     text = text.replace(
-        "        NSLocalNetworkUsageDescription: 用于局域网多端加密同步账号与登录态\n",
-        "        NSLocalNetworkUsageDescription: 用于局域网多端加密同步账号与登录态\n        NSCameraUsageDescription: 用于扫描局域网同步二维码，快速导入账号与登录态\n",
+        "        NSLocalNetworkUsageDescription: Untuk sinkronisasi akun dan status login terenkripsi antar perangkat melalui jaringan lokal\n",
+        "        NSLocalNetworkUsageDescription: Untuk sinkronisasi akun dan status login terenkripsi antar perangkat melalui jaringan lokal\n        NSCameraUsageDescription: Untuk memindai kode QR sinkronisasi jaringan lokal dan mengimpor akun beserta status login dengan cepat\n",
         1,
     )
 if "        NSMicrophoneUsageDescription:" not in text:
     text = text.replace(
-        "        NSCameraUsageDescription: 用于扫描局域网同步二维码，快速导入账号与登录态\n",
-        "        NSCameraUsageDescription: 用于扫描局域网同步二维码，快速导入账号与登录态\n        NSMicrophoneUsageDescription: 用于在 AI 助手页面中进行实时语音对话\n",
+        "        NSCameraUsageDescription: Untuk memindai kode QR sinkronisasi jaringan lokal dan mengimpor akun beserta status login dengan cepat\n",
+        "        NSCameraUsageDescription: Untuk memindai kode QR sinkronisasi jaringan lokal dan mengimpor akun beserta status login dengan cepat\n        NSMicrophoneUsageDescription: Untuk percakapan suara real-time di halaman asisten AI\n",
         1,
     )
 if "        NSAppTransportSecurity:" not in text:
@@ -169,7 +169,7 @@ SKIP_TAURI_XCODE_SCRIPT=1 xcodebuild \
 
 APP_PATH="$(find "$BUILD_DIR" -maxdepth 1 -name '*.app' -print -quit)"
 if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
-  echo "未找到构建产物 .app" >&2
+  echo "Tidak ditemukan hasil build .app" >&2
   exit 1
 fi
 
